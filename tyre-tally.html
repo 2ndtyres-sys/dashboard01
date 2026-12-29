@@ -1,0 +1,1123 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script src="sheet-config.js"></script>
+<script src="sheet-config.js"></script><script src="sheet-sync.js"></script>
+</head><body>
+<title>Tyre Tally</title>
+<meta name="claude:search" content="Tyre counting tool for container and vehicle loads. Each line has a doubling number, bundles (6 tyres each by default, editable) and loose pcs tyres, and the total is worked out as doubling times bundles by tyres per bundle plus loose pcs. Also keeps a dated record of opened bundles and a size and brand summary. Like a godown tally sheet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Godown tally sheet: concrete-grey page, container-blue controls, one dark scoreboard slab for the totals. */
+:root {
+  --bg: #e6e9ee; --surface: #ffffff; --fg: #141b2d; --muted: #566074; --line: #cbd2dc;
+  --accent: #1d4f91; --accent-fg: #ffffff; --accent-soft: #dce7f6;
+  --total: #8a5200; --danger: #b3261e;
+  --slab: #141b2d; --slab-fg: #eef1f6; --slab-muted: #9aa5bb; --signal: #f5b700;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d121e; --surface: #151c2c; --fg: #e8ecf4; --muted: #98a2b8; --line: #2a3349;
+    --accent: #6aa5ee; --accent-fg: #0a1426; --accent-soft: #1b2a47; --total: #f5b700; --danger: #ff8a80;
+    --slab: #070a12; --slab-fg: #eef1f6; --slab-muted: #8f9ab1;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d121e; --surface: #151c2c; --fg: #e8ecf4; --muted: #98a2b8; --line: #2a3349;
+  --accent: #6aa5ee; --accent-fg: #0a1426; --accent-soft: #1b2a47; --total: #f5b700; --danger: #ff8a80;
+  --slab: #070a12; --slab-fg: #eef1f6; --slab-muted: #8f9ab1;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.45 var(--font-body);
+  padding-block: 0 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+h1 { font: 700 40px/1 var(--font-display); margin: 0; letter-spacing: 0; }
+h2 { font: 600 24px/1.1 var(--font-display); margin: 0; }
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 22px 0 12px; border-bottom: 3px solid var(--fg); }
+.top h1::before { content: ""; display: inline-block; width: 10px; height: 28px; margin-right: 10px; vertical-align: -3px; background: var(--signal); }
+.sub { margin: 8px 0 0; color: var(--muted); max-width: 62ch; font-size: 15px; }
+.chip { font-size: 13px; color: var(--muted); padding: 4px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); white-space: nowrap; }
+.chip.err { color: var(--danger); border-color: var(--danger); }
+.chip:empty { display: none; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* tabs: underline bar; the other .seg groups stay as small toggles */
+.seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; align-self: flex-start; max-width: 100%; }
+.seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: 3px; font-weight: 500; color: var(--muted); min-width: 0; }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.seg[aria-label="Mode"] { align-self: stretch; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; gap: 4px; }
+.seg[aria-label="Mode"] button { padding: 12px 16px; border-radius: 0; font: 600 18px var(--font-display); border-bottom: 4px solid transparent; margin-bottom: -1px; }
+.seg[aria-label="Mode"] button[aria-selected="true"] { background: transparent; color: var(--fg); border-bottom-color: var(--signal); }
+
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+input { width: 100%; min-width: 0; min-height: 42px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 4px; padding: 9px 10px; }
+input:focus { border-color: var(--accent); outline: 0; box-shadow: 0 0 0 3px var(--accent-soft); }
+input::placeholder { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.up { text-transform: uppercase; }
+.head-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
+.note { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 3px; padding: 10px 12px; font-size: 14px; }
+.note.err { color: var(--danger); border-left-color: var(--danger); }
+.note p { margin: 0; flex: 1 1 220px; }
+
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.loads { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.lcwrap { position: relative; display: flex; min-width: 0; }
+.lcwrap .loadcard { flex: 1; width: 100%; }
+/* container door: corrugated strip on the left, container number in large type */
+.loadcard {
+  text-align: left; border: 1.5px solid var(--line); border-radius: 3px; min-width: 0;
+  padding: 10px 12px 12px 46px; display: flex; flex-direction: column; gap: 2px; min-height: 92px;
+  background-color: var(--surface);
+  background-image: repeating-linear-gradient(90deg, var(--line) 0 3px, transparent 3px 7px);
+  background-size: 32px 100%; background-repeat: no-repeat; background-position: 6px 0;
+}
+.loadcard[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); background-color: var(--accent-soft); background-image: repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 7px); }
+.loadcard b { font: 700 20px/1.1 var(--font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; padding-right: 64px; }
+.loadcard span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.loadcard .t { font: 700 26px/1.1 var(--font-num); color: var(--total); font-variant-numeric: tabular-nums; margin-top: auto; }
+.loadcard .t span { font-size: 13px; font-weight: 500; color: var(--muted); }
+.lcdel { position: absolute; right: 8px; top: 8px; min-height: 28px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--danger); font-size: 13px; font-weight: 600; }
+.lcdel.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+/* the one bold element: totals scoreboard */
+.strip { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: center; padding: 16px 18px; background: var(--slab); color: var(--slab-fg); border-radius: 4px; border-left: 8px solid var(--signal); }
+.big { display: flex; flex-direction: column; }
+.big .lbl { font-size: 14px; font-weight: 600; color: var(--slab-muted); }
+.big strong { font: 700 64px/0.95 var(--font-num); color: var(--signal); font-variant-numeric: tabular-nums; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; }
+.stats div { display: flex; flex-direction: column; }
+.stats dt { font-size: 13px; color: var(--slab-muted); }
+.stats dd { margin: 0; font: 700 24px/1.15 var(--font-num); color: var(--slab-fg); font-variant-numeric: tabular-nums; }
+
+.hint { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+.rows { display: flex; flex-direction: column; gap: 12px; }
+.row { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 3px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.row-head { display: flex; justify-content: space-between; align-items: center; }
+.rowno { font: 700 20px var(--font-display); color: var(--fg); }
+.ident { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.counts.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.counts.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.counts.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.num input { text-align: center; font: 700 22px var(--font-num); min-height: 48px; padding-inline: 4px; -moz-appearance: textfield; }
+.num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.num label { white-space: nowrap; }
+.row-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; flex-wrap: wrap; }
+.formula { font: 500 17px var(--font-num); color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+.tot small { color: var(--muted); font-size: 13px; margin-right: 6px; }
+.tot strong { font: 700 34px/1 var(--font-num); color: var(--total); font-variant-numeric: tabular-nums; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { min-height: 42px; border: 1.5px solid var(--line); background: var(--surface); border-radius: 4px; padding: 8px 16px; font-weight: 600; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.warn { border-color: var(--danger); color: var(--danger); }
+.link { border: 0; background: none; padding: 4px 0; color: var(--danger); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.status { font-size: 14px; color: var(--muted); }
+.status.err { color: var(--danger); }
+.bad { color: var(--danger); font-weight: 700; }
+
+.list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+.list-item { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding: 10px 14px; }
+.list-item + .list-item { border-top: 1px solid var(--line); }
+.list-item .meta { min-width: 0; display: flex; flex-direction: column; }
+.list-item .meta b { font: 700 18px var(--font-display); overflow-wrap: anywhere; }
+.list-item .meta span { font-size: 15px; color: var(--muted); font-family: var(--font-num); overflow-wrap: anywhere; }
+.list-item .actions .tot { white-space: nowrap; }
+.empty { padding: 16px 14px; color: var(--muted); font-size: 15px; }
+.box { border: 1.5px dashed var(--line); border-radius: 3px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
+.controls .grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.controls .grp > span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.scope-meta { color: var(--muted); font-size: 15px; margin: 0; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 420px; }
+th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 14px; color: var(--muted); font-weight: 600; background: var(--bg); }
+td.n, th.n { text-align: right; font-family: var(--font-num); font-size: 18px; font-variant-numeric: tabular-nums; }
+th.n { font-family: var(--font-body); font-size: 14px; }
+td.q { font-weight: 700; color: var(--total); }
+tbody tr:last-child td { border-bottom: 0; }
+tfoot td { border-top: 2px solid var(--fg); border-bottom: 0; font-weight: 700; background: var(--bg); }
+details.box summary { font-family: var(--font-display); font-size: 20px; }
+#copyArea { width: 100%; min-height: 120px; font: 14px/1.5 var(--font-body); background: var(--surface); border: 1.5px solid var(--line); border-radius: 4px; padding: 10px; color: var(--fg); }
+
+.payout { min-height: 42px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 4px 2px; }
+.payout b { font: 700 30px/1 var(--font-num); color: var(--total); font-variant-numeric: tabular-nums; }
+.payout small { color: var(--muted); font-size: 13px; }
+.calc { display: grid; gap: 3px; padding: 9px 12px; background: var(--accent-soft); border-left: 4px solid var(--signal); border-radius: 3px; font-size: 14px; }
+.calc b { font: 700 17px var(--font-num); font-variant-numeric: tabular-nums; }
+.calc span { color: var(--muted); }
+.calc .none { color: var(--muted); }
+h2.sub-h { margin-top: 6px; }
+@media (max-width: 420px) {
+  h1 { font-size: 32px; }
+  .big strong { font-size: 52px; }
+  .counts { gap: 6px; }
+  .counts.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seg[aria-label="Mode"] button { padding: 10px 10px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+[aria-label="Google Sheet"] { display: none; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Tyre Tally</h1>
+      <p class="sub">Container aur vehicle ke hisaab se tyre ginti. Kul tyre = doubling &times; (bundle &times; bundle mein tyre + pcs tyre), apne aap jud jaata hai.</p>
+    </div>
+    <div class="actions">
+      <span class="chip" id="saveState" role="status"></span>
+      <button type="button" class="btn" id="themeBtn" aria-pressed="true">Dark</button>
+    </div>
+  </header>
+
+  <div id="banner" class="note" hidden></div>
+
+  <section class="col" aria-label="Containers">
+    <div class="sec-head">
+      <h2>Containers</h2>
+      <button type="button" class="btn primary" id="newLoad">+ Naya load</button>
+    </div>
+    <div class="loads" id="loads"></div>
+  </section>
+
+  <div class="seg" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" id="tab-count" aria-selected="true" aria-controls="view-count">Counting</button>
+    <button type="button" role="tab" id="tab-open" aria-selected="false" aria-controls="view-open">Bundle khule (record)</button>
+    <button type="button" role="tab" id="tab-sum" aria-selected="false" aria-controls="view-sum">Size aur brand summary</button>
+    <button type="button" role="tab" id="tab-pay" aria-selected="false" aria-controls="view-pay">Payment</button>
+  </div>
+
+  <section id="view-count" role="tabpanel" aria-labelledby="tab-count" class="col">
+    <div id="noLoad" class="empty box" hidden>Koi load select nahi hai. Upar "+ Naya load" dabao.</div>
+    <div id="editor" class="col" hidden>
+      <div class="head-fields">
+        <div class="field"><label for="container">Container no.</label><input id="container" class="up" autocomplete="off" placeholder="TCNU 1750504541"></div>
+        <div class="field"><label for="vehicle">Vehicle no.</label><input id="vehicle" class="up" autocomplete="off" placeholder="MP41ZL3943"></div>
+        <div class="field"><label for="date">Date</label><input id="date" type="date"></div>
+      </div>
+      <div class="head-fields">
+        <div class="field"><label for="emp">Employee name</label><input id="emp" list="employees" autocomplete="off" placeholder="Jaise: Ramesh"></div>
+        <div class="field num"><label for="rate">Rate (₹ per tyre)</label><input id="rate" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label>Payment</label><div class="payout" id="payout" aria-live="polite"></div></div>
+      </div>
+      <div class="field"><label for="loadNote">Note (optional)</label><input id="loadNote" autocomplete="off" placeholder="Jaise: paper ka number, kisi line ka shak"></div>
+
+      <div class="strip" id="strip" aria-live="polite"></div>
+
+      <p class="hint">Har line mein likho: doubling (4 doubling = ×4), kitne bundle, ek bundle mein kitne tyre (khali chhodo to 6 maana jaayega), aur bundle ke bahar pcs tyre kitne. Ek hi container mein 4, 5, 3, 2 doubling ki alag lines banao.</p>
+      <div class="rows" id="rows"></div>
+
+      <div class="actions">
+        <button type="button" class="btn" id="addRow">+ Line jodo</button>
+        <button type="button" class="btn" id="delLoad">Ye load hatao</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-open" role="tabpanel" aria-labelledby="tab-open" class="col" hidden>
+    <div id="noLoad2" class="empty box" hidden>Koi load select nahi hai. Upar se container chuno.</div>
+    <div id="openBody" class="col">
+      <p class="scope-meta" id="openMeta"></p>
+      <div class="strip" id="openStrip" aria-live="polite"></div>
+      <p class="hint">Jab bhi bundle kholo, date, doubling aur kitne bundle khule yahan likho. Khule hue tyre ka count apne aap nikalta hai aur wo pcs tyre mein jud jaate hain.</p>
+
+      <div class="row" id="openForm">
+        <div class="ident">
+          <div class="field"><label for="odate">Date</label><input id="odate" type="date" data-o="date"></div>
+          <div class="field"><label for="osize">Tyre size, inch (optional)</label><input id="osize" class="up" data-o="size" list="sizes" autocomplete="off" placeholder="10.00-20"></div>
+          <div class="field"><label for="obrand">Brand (optional)</label><input id="obrand" data-o="brand" list="brands" autocomplete="off" placeholder="MRF"></div>
+          <div class="field"><label for="otype">Tyre type (optional)</label><input id="otype" data-o="type" list="types" autocomplete="off" placeholder="Radial"></div>
+        </div>
+        <div class="counts c3">
+          <div class="field num"><label for="od">Doubling</label><input id="od" data-o="d" type="number" min="1" inputmode="numeric" placeholder="4"></div>
+          <div class="field num"><label for="ob">Bundle khule</label><input id="ob" data-o="b" type="number" min="0" inputmode="numeric" placeholder="0"></div>
+          <div class="field num"><label for="obs">Bundle mein tyre</label><input id="obs" data-o="bs" type="number" min="1" inputmode="numeric" placeholder="6"></div>
+        </div>
+        <p class="hint" id="oLeft" style="margin:0"></p>
+        <div class="row-total"><span class="formula" id="oFormula">&mdash;</span><span class="tot"><small>tyre khule</small><strong id="oTot">0</strong></span></div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="oAdd">Record jodo</button>
+          <span class="status" id="oStatus" role="status"></span>
+        </div>
+      </div>
+
+      <h2>Khule hue bundle ka record</h2>
+      <div id="openLog"></div>
+
+      <h2>Is load mein bundle ka hisaab</h2>
+      <div class="tablewrap" id="openBal"></div>
+      <p class="status err" id="openWarn"></p>
+    </div>
+  </section>
+
+  <section id="view-sum" role="tabpanel" aria-labelledby="tab-sum" class="col" hidden>
+    <div class="controls">
+      <div class="grp" role="group" aria-label="Kahan se ginna hai">
+        <span>Kitne loads</span>
+        <div class="seg">
+          <button type="button" data-scope="load" aria-pressed="true">Ye load</button>
+          <button type="button" data-scope="all" aria-pressed="false" id="scopeAll">Saare loads</button>
+        </div>
+      </div>
+      <div class="grp" role="group" aria-label="Group by">
+        <span>Group</span>
+        <div class="seg">
+          <button type="button" data-group="both" aria-pressed="true">Size + Brand</button>
+          <button type="button" data-group="size" aria-pressed="false">Size</button>
+          <button type="button" data-group="brand" aria-pressed="false">Brand</button>
+          <button type="button" data-group="d" aria-pressed="false">Doubling</button>
+        </div>
+      </div>
+    </div>
+    <p class="scope-meta" id="scopeMeta"></p>
+    <div class="tablewrap" id="sumTable"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="copyBtn">Summary copy karo</button>
+      <span class="status" id="copyStatus" role="status"></span>
+    </div>
+    <textarea id="copyArea" readonly hidden aria-label="Summary text"></textarea>
+  </section>
+
+  <section id="view-pay" role="tabpanel" aria-labelledby="tab-pay" class="col" hidden>
+    <div class="strip" id="payStrip" aria-live="polite"></div>
+    <details class="box" open style="padding:10px 12px">
+      <summary>Payment setting (default)</summary>
+      <div class="col" style="margin-top:10px">
+        <p class="hint">Payment mein har tyre kitne tyre gina jaaye, doubling ke hisaab se. Jaise 4 ki doubling ka ek tyre = 3 tyre. Badloge to payment apne aap badal jaayega.</p>
+        <div class="head-fields" id="payCfgGrid"></div>
+        <div class="actions"><button type="button" class="btn" id="payCfgReset">Default par wapas</button></div>
+      </div>
+    </details>
+    <h2 class="sub-h">Employee ke hisaab se</h2>
+    <div class="tablewrap"><table id="payEmp"></table></div>
+    <h2 class="sub-h">Container ke hisaab se</h2>
+    <div class="tablewrap"><table id="payLoad"></table></div>
+    <p class="hint">Payment = payment tyre &times; rate (₹ per tyre), jahan payment tyre upar ki setting se doubling ke hisaab se nikalta hai. Employee ka naam aur rate Counting tab mein container ke upar bharo.</p>
+  </section>
+
+  <section class="col" aria-label="Google Sheet">
+    <details class="box" style="padding:10px 12px">
+      <summary style="cursor:pointer;font-weight:600">Google Sheet mein save</summary>
+      <div class="col" style="margin-top:10px">
+        <p class="hint">Apps Script ka Web App URL yahan daalo. Uske baad har save pe data Sheet mein apne aap chala jaayega.</p>
+        <div class="field"><label for="sheetUrl">Web App URL</label><input id="sheetUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="sheetSave">Link save karo</button>
+          <button type="button" class="btn" id="sheetAll">Saara data abhi bhejo</button>
+          <span class="status" id="sheetStatus" role="status"></span>
+        </div>
+      </div>
+    </details>
+  </section>
+</div>
+
+<datalist id="sizes">
+  <option value="7.50-16"><option value="8.25-16"><option value="7.50-20"><option value="8.25-20">
+  <option value="9.00-20"><option value="10.00-20"><option value="11.00-20"><option value="12.00-20">
+  <option value="7.50R16"><option value="8.25R16"><option value="9.00R20"><option value="10.00R20">
+  <option value="11.00R20"><option value="12.00R20"><option value="215/75R17.5"><option value="295/80R22.5">
+  <option value="315/80R22.5"><option value="11R22.5"><option value="185/65R15"><option value="205/55R16">
+</datalist>
+<datalist id="employees"></datalist>
+<datalist id="types">
+  <option value="Radial"><option value="Nylon"><option value="Tubeless"><option value="Tube Type">
+</datalist>
+<datalist id="brands">
+  <option value="MRF"><option value="Apollo"><option value="CEAT"><option value="JK Tyre">
+  <option value="Bridgestone"><option value="Michelin"><option value="Goodyear"><option value="Yokohama">
+</datalist>
+
+<script>
+(function () {
+  /* theme: pehli baar dark; choice yaad rehti hai */
+  var themeNow = 'dark';
+  try { themeNow = localStorage.getItem('tt.theme') || 'dark'; } catch (e) {}
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', themeNow);
+    var b = document.getElementById('themeBtn');
+    if (b) { b.textContent = themeNow === 'dark' ? 'Light karo' : 'Dark karo'; b.setAttribute('aria-pressed', String(themeNow === 'dark')); }
+  }
+  applyTheme();
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    themeNow = themeNow === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('tt.theme', themeNow); } catch (e) {}
+    applyTheme();
+  });
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
+  var n = function (v) { var x = parseInt(v, 10); return isFinite(x) && x > 0 ? x : 0; };
+  var dd = function (r) { return n(r.d) || 1; };
+  var bsz = function (r) { return n(r.bs) || 6; };
+  var units = function (r) { return n(r.b) * bsz(r) + n(r.l); };
+  var rowTotal = function (r) { return dd(r) * units(r); };
+  var loadTotal = function (L) { return (L.rows || []).reduce(function (a, r) { return a + rowTotal(r); }, 0); };
+  var formula = function (d, b, l, bs) {
+    var p = [];
+    if (b) p.push(b + '×' + (bs || 6));
+    if (l) p.push(String(l));
+    if (!p.length) return '—';
+    var inner = p.join(' + ');
+    return d > 1 ? d + ' × (' + inner + ')' : inner;
+  };
+  var today = function () {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  var fmtDate = function (d) {
+    var p = (d || '').split('-');
+    return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : (d || 'Date nahi');
+  };
+  var seq = 0;
+  var nid = function (p) { return p + Date.now().toString(36) + (seq++); };
+  var blankRow = function (d) { return { id: nid('r'), size: '', brand: '', type: '', d: d || 4, b: 0, bs: 0, l: 0, note: '' }; };
+
+  /* ---------- state ---------- */
+  var db = null, loads = new Map(), cur = null, work = null, loaded = false;
+  var tab = 'count', sumScope = 'load', sumGroup = 'both';
+  var dirty = false, inflight = false, again = false, timer = null;
+  var pendingDelLoad = false, pendingDelOpen = null, pendingCardDel = null;
+  var oDraft = { date: today(), size: '', brand: '', type: '', d: 4, b: 0, bs: 0 };
+
+  function normalize(x) {
+    var L = clone(x || {});
+    L.rows = Array.isArray(L.rows) ? L.rows : [];
+    L.opens = Array.isArray(L.opens) ? L.opens : [];
+    return L;
+  }
+  function canon(L) {
+    return JSON.stringify({
+      container: L.container || '', vehicle: L.vehicle || '', date: L.date || '', note: L.note || '', emp: L.emp || '', rate: n(L.rate), order: L.order || 0,
+      rows: (L.rows || []).map(function (r) { return { id: r.id, size: r.size || '', brand: r.brand || '', type: r.type || '', d: n(r.d), b: n(r.b), bs: n(r.bs), l: n(r.l), note: r.note || '' }; }),
+      opens: (L.opens || []).map(function (o) { return { id: o.id, date: o.date || '', size: o.size || '', brand: o.brand || '', type: o.type || '', d: n(o.d), b: n(o.b), bs: n(o.bs) }; })
+    });
+  }
+  function payload(L) {
+    var p = clone(L); delete p.id; return p;
+  }
+  function viewOf(id) { return id === cur && work ? work : loads.get(id); }
+  function sortedIds() {
+    return Array.from(loads.keys()).sort(function (a, b) {
+      var A = viewOf(a) || {}, B = viewOf(b) || {};
+      return (B.date || '').localeCompare(A.date || '') || ((B.order || 0) - (A.order || 0));
+    });
+  }
+
+  /* ---------- saving ---------- */
+  var saveTimer;
+  function setSave(state, err) {
+    var el = $('#saveState');
+    clearTimeout(saveTimer);
+    if (state === 'saving') { el.textContent = 'Save ho raha hai…'; el.className = 'chip'; }
+    else if (state === 'saved') {
+      el.textContent = 'Save ho gaya'; el.className = 'chip';
+      saveTimer = setTimeout(function () { el.textContent = ''; }, 3000);
+    } else if (state === 'error') {
+      el.textContent = 'Save nahi hua. Dubara try karo.'; el.className = 'chip err';
+    } else { el.textContent = ''; el.className = 'chip'; }
+  }
+  function scheduleSave() {
+    dirty = true; clearTimeout(timer);
+    timer = setTimeout(flush, 700);
+    setSave('saving');
+  }
+  function flush() {
+    if (!work) return;
+    clearTimeout(timer); timer = null;
+    if (inflight) { again = true; return; }
+    dirty = false;
+    var id = work.id, body = payload(work);
+    inflight = true; setSave('saving');
+    var saved = db ? db.doc('loads/' + id).set(body) : Promise.resolve().then(function () { loads.set(id, clone(body)); persistLocal(); });
+    saved
+      .then(function () { setSave('saved'); sheetPush(id, body); })
+      .catch(function () { setSave('error'); })
+      .then(function () { inflight = false; if (again) { again = false; flush(); } });
+  }
+
+  /* ---------- banner ---------- */
+  function banner(msg, isErr) {
+    var b = $('#banner');
+    if (!msg) { b.hidden = true; return; }
+    b.hidden = false; b.className = 'note' + (isErr ? ' err' : '');
+    b.innerHTML = '<p>' + esc(msg) + '</p>';
+  }
+
+  /* ---------- local backup + google sheet sync ---------- */
+  var SHEET_URL = '';   /* yahan Apps Script Web App URL paste kar sakte ho, ya neeche box mein daalo */
+  function sheetUrl() {
+    var u = '';
+    try { u = localStorage.getItem('tt.sheet') || ''; } catch (e) {}
+    return (u || SHEET_URL || '').trim();
+  }
+  function persistLocal() {
+    if (db) return;
+    try { localStorage.setItem('tt.loads', JSON.stringify(Array.from(loads.entries()))); } catch (e) {}
+  }
+  function sheetMsg(msg, isErr) {
+    var el = $('#sheetStatus'); if (!el) return;
+    el.textContent = msg; el.className = 'status' + (isErr ? ' err' : '');
+  }
+  function sheetLoad(id, L) {
+    var rows = (L.rows || []).map(function (r) {
+      return { size: r.size || '', brand: r.brand || '', type: r.type || '', d: dd(r), b: n(r.b), bs: bsz(r), l: n(r.l), total: rowTotal(r), pay: payRow(r) };
+    });
+    var opens = (L.opens || []).map(function (o) {
+      return { date: o.date || '', size: o.size || '', brand: o.brand || '', type: o.type || '', d: dd(o), b: n(o.b), bs: n(o.bs) || 6, tyres: oTotal(o) };
+    });
+    return { id: id, container: L.container || '', vehicle: L.vehicle || '', date: L.date || '', note: L.note || '', employee: L.emp || '', rate: n(L.rate), rows: rows, opens: opens };
+  }
+  function sheetSend(ops) {
+    var url = sheetUrl();
+    if (!url || !ops.length) return Promise.resolve(false);
+    return fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ops: ops }) })
+      .then(function () { sheetMsg('Google Sheet mein bhej diya.'); return true; })
+      .catch(function () { sheetMsg('Google Sheet mein nahi gaya. Internet ya URL check karo.', true); return false; });
+  }
+  function sheetPush(id, L) { return sheetSend([{ type: 'upsert', load: sheetLoad(id, L) }]); }
+  function sheetDelete(id) { return sheetSend([{ type: 'delete', id: id }]); }
+
+  /* ---------- pehle se bhara data (har batch ek hi baar judta hai) ---------- */
+  function seedBatch(flag, date, idBase, S, replace) {
+    try { if (localStorage.getItem(flag)) return; } catch (e) {}
+    var base = Date.now();
+    S.forEach(function (c, i) {
+      var sid = 'seed' + (idBase + i);
+      var exists = Array.from(loads.values()).some(function (L) { return L.container === c[0]; });
+      if (exists && !(replace && loads.has(sid))) return;
+      var oldOpens = replace && loads.has(sid) ? (loads.get(sid).opens || []) : [];
+      loads.set(sid, {
+        container: c[0], vehicle: c[1], date: date, note: c[3], order: base + (S.length - i),
+        rows: c[2].map(function (x, j) { return { id: 'sr' + (idBase + i) + '_' + j, size: '', brand: '', type: '', d: x[1], b: x[0], bs: 0, l: x[2] || 0, note: x[3] || '' }; }),
+        opens: oldOpens
+      });
+    });
+    persistLocal();
+    try { localStorage.setItem(flag, '1'); } catch (e) {}
+  }
+  function seedLoads() {
+    /* rows: [bundle, doubling, pcs tyre, note] */
+    /* parchi ke number tyre ki ginti hain: tyre / 6 = bundle, bacha hua = pcs tyre */
+    seedBatch('tt.seed.2026-12-15.v2', '2026-12-15', 1, [
+      ['IAAU19445545G1', 'MP11ZQ1755', [[89, 4, 0, 'Parchi: 534 tyre'], [6, 5, 5, 'Parchi: 41 tyre'], [23, 2, 5, 'Parchi: 143 tyre'], [12, 3, 0, 'Parchi: 72 tyre']], ''],
+      ['IAAU11230145G1', 'MH43CE2405', [[97, 4, 0, 'Parchi: 582 tyre'], [2, 3, 4, 'Parchi: 16 tyre']], ''],
+      ['IAAU19650645G1', 'MP11ZQ1749', [[126, 4, 0, 'Parchi: 756 tyre'], [7, 2, 3, 'Parchi: 45 tyre']], ''],
+      ['IAAU10939745G1', 'MP11ZQ1739', [[66, 4, 4, 'Parchi: 400 tyre'], [5, 4, 5, 'Parchi: 35 tyre']], 'Parchi par 35 ke aage haath se likha hai "bundle 2 kholi". Check karo.']
+    ], true);
+    seedBatch('tt.seed.2026-12-12', '2026-12-12', 5, [
+      ['TCNU17505045G1', 'MP41ZL3943', [[60, 4, 3], [53, 5, 5, 'Parchi: 54 bundle x 6 = 324 - 1 = 323. Ek bundle mein 5 tyre.'], [0, 3, 13]], 'Parchi "1st". 4 doubling: 60 bundle + 3 tyre = 363.'],
+      ['HAMU336517845G1', 'MP41ZL395', [[116, 4, 0]], 'Parchi "2nd". Container aur vehicle number parchi se padhe, check karo.']
+    ]);
+    seedBatch('tt.seed.2026-12-07', '2026-12-07', 7, [
+      ['FANU31704745G1', 'MP41ZL8527', [[117, 4, 3], [0, 5, 8], [0, 3, 7], [0, 2, 3]], 'Copy "1st Container". Pehle 116 bundle = 699 likha tha, kaat kar 117 bundle = 705 kiya.'],
+      ['CAAU671659', 'MP41ZM4981', [[116, 4, 4, '116 x 6 = 696 + 3 = 699 + 1 = 700'], [0, 2, 2], [0, 3, 2], [0, 5, 1]], 'Copy "2nd Container". Container number poora nahi dikh raha, check karo.']
+    ]);
+  }
+
+  /* ---------- employee payment ---------- */
+  /* setting: ek unit (1 tyre) kitne tyre ginega, doubling ke hisaab se. default: 2->1, 3->2, 4->3, 5->4, 6->5 */
+  var PAY_DEFAULT = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 }, PAY_SHOWN = [2, 3, 4, 5, 6];
+  var payMap = {};
+  try { var pm = JSON.parse(localStorage.getItem('tt.payfactor') || 'null'); if (pm && typeof pm === 'object') payMap = pm; } catch (e) {}
+  function factor(d) {
+    var v = payMap[d];
+    if (v !== undefined && v !== null && v !== '' && isFinite(+v)) return +v;
+    if (PAY_DEFAULT[d] !== undefined) return PAY_DEFAULT[d];
+    return Math.max(1, d - 1);
+  }
+  function payRow(r) { return units(r) * factor(dd(r)); }
+  function payTyres(L) { return (L.rows || []).reduce(function (a, r) { return a + payRow(r); }, 0); }
+  function fmtMoney(x) { return '₹' + (Math.round(x * 100) / 100).toLocaleString('en-IN'); }
+  function payOf(L) { return n(L.rate) * payTyres(L); }
+  function updatePayout() {
+    var el = $('#payout'); if (!el) return;
+    if (!work) { el.textContent = ''; return; }
+    var t = payTyres(work), r = n(work.rate);
+    el.innerHTML = '<b>' + fmtMoney(t * r) + '</b><small>' + t + ' payment tyre × ' + fmtMoney(r) + ' · kul ' + loadTotal(work) + ' tyre</small>';
+  }
+  function buildPayCfg() {
+    $('#payCfgGrid').innerHTML = PAY_SHOWN.map(function (d) {
+      return '<div class="field num"><label for="pf' + d + '">' + d + ' ki doubling</label><input id="pf' + d + '" data-pf="' + d + '" type="number" min="0" step="any" inputmode="decimal" value="' + factor(d) + '"></div>';
+    }).join('');
+  }
+  function refreshEmps() {
+    var seen = {}, out = [];
+    loads.forEach(function (L) { var e = (L.emp || '').trim(); if (e && !seen[e.toLowerCase()]) { seen[e.toLowerCase()] = 1; out.push(e); } });
+    $('#employees').innerHTML = out.map(function (e) { return '<option value="' + esc(e) + '">'; }).join('');
+  }
+  function renderPay() {
+    var ids = sortedIds(), byE = {}, order = [], tot = 0, ttl = 0, ptl = 0, missing = 0, rowsH = '';
+    ids.forEach(function (id) {
+      var L = viewOf(id) || {}, t = loadTotal(L), pt = payTyres(L), p = n(L.rate) * pt, name = (L.emp || '').trim() || '(naam nahi daala)';
+      if (!(L.emp || '').trim() || !n(L.rate)) missing++;
+      var g = byE[name] || (byE[name] = { name: name, c: 0, t: 0, pt: 0, p: 0 }); if (g.c === 0) order.push(name);
+      g.c++; g.t += t; g.pt += pt; g.p += p; tot += p; ttl += t; ptl += pt;
+      rowsH += '<tr><td>' + esc((L.date || '').split('-').reverse().join('-')) + '</td><td>' + esc(L.container || '(khali)') + '</td><td>' + esc((L.emp || '').trim() || '–') +
+        '</td><td class="n">' + t + '</td><td class="n">' + pt + '</td><td class="n">' + (n(L.rate) ? fmtMoney(n(L.rate)) : '–') + '</td><td class="n q">' + fmtMoney(p) + '</td></tr>';
+    });
+    strip($('#payStrip'), 'Kul payment', fmtMoney(tot), [['Kul tyre', ttl], ['Payment tyre', ptl], ['Container', ids.length], ['Naam ya rate baaki', missing]]);
+    if (!ids.length) { $('#payEmp').innerHTML = '<tbody><tr><td class="empty">Abhi koi load nahi hai.</td></tr></tbody>'; $('#payLoad').innerHTML = ''; return; }
+    $('#payEmp').innerHTML = '<thead><tr><th>Employee</th><th class="n">Container</th><th class="n">Kul tyre</th><th class="n">Payment tyre</th><th class="n">Payment</th></tr></thead><tbody>' +
+      order.map(function (k) { var g = byE[k]; return '<tr><td>' + esc(g.name) + '</td><td class="n">' + g.c + '</td><td class="n">' + g.t + '</td><td class="n">' + g.pt + '</td><td class="n q">' + fmtMoney(g.p) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td>Kul</td><td class="n">' + ids.length + '</td><td class="n">' + ttl + '</td><td class="n">' + ptl + '</td><td class="n">' + fmtMoney(tot) + '</td></tr></tfoot>';
+    $('#payLoad').innerHTML = '<thead><tr><th>Date</th><th>Container</th><th>Employee</th><th class="n">Kul tyre</th><th class="n">Payment tyre</th><th class="n">Rate</th><th class="n">Payment</th></tr></thead><tbody>' + rowsH + '</tbody>';
+  }
+  document.addEventListener('input', function (e) {
+    var el = e.target.closest && e.target.closest('[data-pf]'); if (!el) return;
+    var d = el.dataset.pf;
+    if (el.value === '') delete payMap[d]; else payMap[d] = +el.value;
+    try { localStorage.setItem('tt.payfactor', JSON.stringify(payMap)); } catch (err) {}
+    savePayCfg();
+    updatePayout(); renderPay();
+  });
+  buildPayCfg();
+  function savePayCfg() { if (db && window.claude.sheet) db.doc('settings/payfactor').set({ map: payMap }); }
+
+  /* ---------- load list ---------- */
+  function renderLoads() {
+    var box = $('#loads');
+    var ids = sortedIds();
+    if (!loaded) { box.innerHTML = '<div class="empty box" style="grid-column:1/-1">Data load ho raha hai…</div>'; return; }
+    if (!ids.length) { box.innerHTML = '<div class="empty box" style="grid-column:1/-1">Abhi koi load nahi hai. "+ Naya load" dabao.</div>'; return; }
+    box.innerHTML = ids.map(function (id) {
+      var L = viewOf(id);
+      var label = L.container || L.vehicle || 'Bina number ka load';
+      var sub = [L.container && L.vehicle ? L.vehicle : '', fmtDate(L.date)].filter(Boolean).join(' · ');
+      var armed = pendingCardDel === id;
+      return '<div class="lcwrap"><button type="button" class="loadcard" data-id="' + esc(id) + '" aria-current="' + (id === cur) + '">' +
+        '<b>' + esc(label) + '</b><span>' + esc(sub) + '</span><span class="t">' + loadTotal(L) + ' <span>tyre</span></span></button>' +
+        '<button type="button" class="lcdel' + (armed ? ' armed' : '') + '" data-del="' + esc(id) + '" aria-label="' + esc(label) + ' hatao">' + (armed ? 'Pakka hatao?' : 'Hatao') + '</button></div>';
+    }).join('');
+  }
+  function select(id) {
+    if (id === cur) return;
+    if (dirty || timer) flush();
+    cur = id; work = loads.has(id) ? Object.assign({ id: id }, normalize(loads.get(id))) : null;
+    pendingDelLoad = false; pendingDelOpen = null;
+    try { localStorage.setItem('tt.cur', id); } catch (e) {}
+    renderAll();
+  }
+  function pickDefault() {
+    var saved = null;
+    try { saved = localStorage.getItem('tt.cur'); } catch (e) {}
+    var ids = sortedIds();
+    cur = loads.has(saved) ? saved : (ids[0] || null);
+    work = cur ? Object.assign({ id: cur }, normalize(loads.get(cur))) : null;
+  }
+
+  /* ---------- counting view ---------- */
+  function calcHTML(r) {
+    var d = dd(r), bs = bsz(r), u = units(r), b = n(r.b), l = n(r.l);
+    if (!u) return '<div class="none">Total tyre daalo, bundle, pcs aur poora hisaab yahan apne aap dikhega.</div>';
+    var fct = factor(d), pt = u * fct, rate = work ? n(work.rate) : 0;
+    return '<div><b>' + u + ' ÷ ' + bs + '</b> = ' + b + ' bundle' + (l ? ' + ' + l + ' pcs tyre' : '') + ' <span>(' + b + ' × ' + bs + (l ? ' + ' + l : '') + ' = ' + u + ')</span></div>' +
+      '<div><b>' + u + ' × ' + d + ' doubling</b> = ' + (u * d) + ' tyre</div>' +
+      '<div><b>Payment: ' + u + ' × ' + fct + '</b> = ' + pt + ' tyre' + (rate ? ' × ' + fmtMoney(rate) + ' = <b>' + fmtMoney(pt * rate) + '</b>' : '') + '</div>';
+  }
+  function rowHTML(r, i) {
+    var id = esc(r.id);
+    var f = function (key, label, val, ph) {
+      return '<div class="field num"><label for="' + key + '-' + id + '">' + label + '</label>' +
+        '<input id="' + key + '-' + id + '" data-f="' + key + '" type="number" min="0" inputmode="numeric" placeholder="' + ph + '" value="' + (n(val) || '') + '"></div>';
+    };
+    return '<article class="row" data-id="' + id + '">' +
+      '<div class="row-head"><span class="rowno">Line ' + (i + 1) + '</span><button type="button" class="link" data-act="del">Hatao</button></div>' +
+      '<div class="ident">' +
+        '<div class="field"><label for="size-' + id + '">Tyre size (inch)</label><input id="size-' + id + '" class="up" data-f="size" list="sizes" autocomplete="off" placeholder="10.00-20" value="' + esc(r.size) + '"></div>' +
+      '<div class="field"><label for="brand-' + id + '">Brand</label><input id="brand-' + id + '" data-f="brand" list="brands" autocomplete="off" placeholder="MRF" value="' + esc(r.brand) + '"></div>' +
+      '<div class="field"><label for="type-' + id + '">Tyre type</label><input id="type-' + id + '" data-f="type" list="types" autocomplete="off" placeholder="Radial" value="' + esc(r.type || '') + '"></div>' +
+      '</div>' +
+      '<div class="counts c2"><div class="field num"><label for="cnt-' + id + '">Total tyre (parchi ka number)</label><input id="cnt-' + id + '" data-f="cnt" type="number" min="0" inputmode="numeric" placeholder="jaise 534" value="' + (units(r) || '') + '"></div></div>' +
+      '<div class="counts c4">' + f('d', 'Doubling', r.d, '4') + f('b', 'Bundle', r.b, '0') + f('bs', 'Bundle mein tyre', r.bs, '6') + f('l', 'Pcs tyre', r.l, '0') + '</div>' +
+      '<div class="calc" data-role="calc">' + calcHTML(r) + '</div>' +
+      '<div class="field"><label for="note-' + id + '">Note (optional)</label><input id="note-' + id + '" data-f="note" autocomplete="off" placeholder="Jaise: 1 bundle mein 5 tyre" value="' + esc(r.note) + '"></div>' +
+      '<div class="row-total"><span class="formula" data-role="formula">' + esc(formula(dd(r), n(r.b), n(r.l), bsz(r))) + '</span>' +
+      '<span class="tot"><small>kul tyre</small><strong data-role="tot">' + rowTotal(r) + '</strong></span></div>' +
+      '</article>';
+  }
+  function renderRows() {
+    $('#rows').innerHTML = work ? work.rows.map(rowHTML).join('') : '';
+  }
+  function renderHead() {
+    $('#noLoad').hidden = !!work; $('#editor').hidden = !work;
+    if (!work) return;
+    $('#container').value = work.container || '';
+    $('#vehicle').value = work.vehicle || '';
+    $('#date').value = work.date || '';
+    $('#loadNote').value = work.note || '';
+    $('#emp').value = work.emp || ''; $('#rate').value = n(work.rate) || '';
+    refreshEmps(); updatePayout();
+    var b = $('#delLoad');
+    b.textContent = pendingDelLoad ? 'Pakka hatao? Dobara dabao' : 'Ye load hatao';
+    b.classList.toggle('warn', pendingDelLoad);
+  }
+  function strip(el, bigLabel, bigVal, stats) {
+    el.innerHTML = '<div class="big"><span class="lbl">' + bigLabel + '</span><strong>' + bigVal + '</strong></div>' +
+      '<dl class="stats">' + stats.map(function (s) { return '<div><dt>' + esc(s[0]) + '</dt><dd>' + s[1] + '</dd></div>'; }).join('') + '</dl>';
+  }
+  function renderStrip() {
+    updatePayout();
+    if (!work) { $('#strip').innerHTML = ''; return; }
+    var byD = {}, bsum = 0, lsum = 0;
+    work.rows.forEach(function (r) {
+      var t = rowTotal(r); bsum += n(r.b); lsum += n(r.l);
+      if (t) byD[dd(r)] = (byD[dd(r)] || 0) + t;
+    });
+    var stats = [['Bundle', bsum], ['Pcs tyre', lsum]];
+    Object.keys(byD).map(Number).sort(function (a, b) { return a - b; }).forEach(function (d) { stats.push([d + ' doubling', byD[d]]); });
+    strip($('#strip'), 'Kul tyre', loadTotal(work), stats);
+  }
+
+  $('#rows').addEventListener('input', function (e) {
+    var el = e.target, f = el.dataset.f;
+    if (!f || !work) return;
+    var art = el.closest('.row');
+    var r = work.rows.find(function (x) { return x.id === art.dataset.id; });
+    if (!r) return;
+    if (f === 'cnt') {
+      var v = n(el.value), bsn = bsz(r);
+      r.b = Math.floor(v / bsn); r.l = v - r.b * bsn;
+      art.querySelector('[data-f=b]').value = r.b || ''; art.querySelector('[data-f=l]').value = r.l || '';
+    } else {
+      r[f] = (f === 'size' || f === 'brand' || f === 'type' || f === 'note') ? el.value : n(el.value);
+      var cn = art.querySelector('[data-f=cnt]'); if (cn && cn !== el) cn.value = units(r) || '';
+    }
+    art.querySelector('[data-role=calc]').innerHTML = calcHTML(r);
+    art.querySelector('[data-role=formula]').textContent = formula(dd(r), n(r.b), n(r.l), bsz(r));
+    art.querySelector('[data-role=tot]').textContent = rowTotal(r);
+    renderStrip(); renderLoads(); renderSummary(); renderOpen(); scheduleSave();
+  });
+  $('#rows').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act=del]');
+    if (!b || !work) return;
+    var id = b.closest('.row').dataset.id;
+    work.rows = work.rows.filter(function (x) { return x.id !== id; });
+    if (!work.rows.length) work.rows.push(blankRow(4));
+    renderRows(); renderStrip(); renderLoads(); renderSummary(); renderOpen(); scheduleSave();
+  });
+  $('#addRow').addEventListener('click', function () {
+    if (!work) return;
+    var last = work.rows[work.rows.length - 1];
+    var r = blankRow(last ? dd(last) : 4);
+    work.rows.push(r);
+    renderRows(); renderStrip(); scheduleSave();
+    var el = document.getElementById('size-' + r.id);
+    if (el) el.focus();
+  });
+  [['container', 'container', true], ['vehicle', 'vehicle', true], ['date', 'date', false], ['loadNote', 'note', false], ['emp', 'emp', false], ['rate', 'rate', false]].forEach(function (k) {
+    $('#' + k[0]).addEventListener('input', function (e) {
+      if (!work) return;
+      work[k[1]] = k[1] === 'rate' ? n(e.target.value) : (k[2] ? e.target.value.toUpperCase() : e.target.value);
+      updatePayout();
+      renderLoads(); renderSummary(); renderOpen(); scheduleSave();
+    });
+  });
+  $('#emp').addEventListener('change', function () {
+    if (!work) return;
+    var name = (work.emp || '').trim().toLowerCase();
+    if (!name || n(work.rate)) { refreshEmps(); return; }
+    var best = null;
+    loads.forEach(function (L, id) { if (id !== cur && (L.emp || '').trim().toLowerCase() === name && n(L.rate) && (!best || (L.order || 0) > (best.order || 0))) best = L; });
+    if (best) { work.rate = n(best.rate); $('#rate').value = work.rate; updatePayout(); scheduleSave(); }
+    refreshEmps();
+  });
+  $('#newLoad').addEventListener('click', function () {
+    if (dirty || timer) flush();
+    var id = nid('l');
+    var doc = { container: '', vehicle: '', date: today(), note: '', order: Date.now(), rows: [blankRow(4)], opens: [] };
+    loads.set(id, doc); cur = id; work = Object.assign({ id: id }, clone(doc));
+    pendingDelLoad = false;
+    try { localStorage.setItem('tt.cur', id); } catch (e) {}
+    loaded = true;
+    renderAll(); setMode('count');
+    if (db) {
+      setSave('saving');
+      db.doc('loads/' + id).set(doc).then(function () { setSave('saved'); }).catch(function () { setSave('error'); });
+    } else { persistLocal(); }
+    $('#container').focus();
+  });
+  $('#delLoad').addEventListener('click', function () {
+    if (!work) return;
+    if (!pendingDelLoad) { pendingDelLoad = true; renderHead(); return; }
+    var id = work.id;
+    clearTimeout(timer); timer = null; dirty = false;
+    loads.delete(id);
+    pendingDelLoad = false;
+    var ids = sortedIds();
+    cur = ids[0] || null;
+    work = cur ? Object.assign({ id: cur }, normalize(loads.get(cur))) : null;
+    renderAll();
+    if (db) {
+      setSave('saving');
+      db.doc('loads/' + id).delete().then(function () { setSave('saved'); }).catch(function () { setSave('error'); });
+    } else { persistLocal(); }
+    sheetDelete(id);
+  });
+  function removeLoad(id) {
+    if (!loads.has(id)) return;
+    if (id === cur) { clearTimeout(timer); timer = null; dirty = false; }
+    loads.delete(id);
+    pendingDelLoad = false; pendingCardDel = null;
+    if (id === cur) {
+      var ids = sortedIds();
+      cur = ids[0] || null;
+      work = cur ? Object.assign({ id: cur }, normalize(loads.get(cur))) : null;
+      try { if (cur) localStorage.setItem('tt.cur', cur); else localStorage.removeItem('tt.cur'); } catch (e) {}
+    }
+    renderAll();
+    if (db) {
+      setSave('saving');
+      db.doc('loads/' + id).delete().then(function () { setSave('saved'); }).catch(function () { setSave('error'); });
+    } else { persistLocal(); }
+    sheetDelete(id);
+  }
+  $('#loads').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-del]');
+    if (d) {
+      var did = d.dataset.del;
+      if (pendingCardDel !== did) { pendingCardDel = did; renderLoads(); return; }
+      removeLoad(did); return;
+    }
+    var b = e.target.closest('[data-id]');
+    if (pendingCardDel) { pendingCardDel = null; renderLoads(); }
+    if (b) select(b.dataset.id);
+  });
+
+  /* ---------- opened-bundle record ---------- */
+  var oTotal = function (o) { return dd(o) * n(o.b) * (n(o.bs) || 6); };
+  function renderOpenPreview() {
+    $('#oFormula').textContent = formula(dd(oDraft), n(oDraft.b), 0, n(oDraft.bs) || 6);
+    $('#oTot').textContent = oTotal(oDraft);
+    var el = $('#oLeft');
+    if (!work) { el.textContent = ''; return; }
+    var d = dd(oDraft), x = balance(work).find(function (q) { return q.d === d; });
+    if (!x) { el.textContent = d + ' doubling ki koi line counting mein nahi hai.'; el.style.color = 'var(--danger)'; return; }
+    var left = x.b - x.ob, after = left - n(oDraft.b);
+    var tyLeft = d * (x.bt - x.obt), tyAfter = tyLeft - oTotal(oDraft);
+    el.style.color = after < 0 || tyAfter < 0 ? 'var(--danger)' : '';
+    el.textContent = d + ' doubling mein kholna baaki: ' + left + ' bundle = ' + tyLeft + ' tyre' +
+      (n(oDraft.b) ? ' · ye record jodne ke baad: ' + after + ' bundle = ' + tyAfter + ' tyre' + (after < 0 ? ' (zyada hai)' : '') : '');
+  }
+  function renderOpenForm() {
+    $('#odate').value = oDraft.date || '';
+    $('#osize').value = oDraft.size; $('#obrand').value = oDraft.brand; $('#otype').value = oDraft.type || '';
+    $('#od').value = n(oDraft.d) || ''; $('#ob').value = n(oDraft.b) || ''; $('#obs').value = n(oDraft.bs) || '';
+    renderOpenPreview();
+  }
+  function balance(L) {
+    var m = {};
+    var g = function (d) { return m[d] || (m[d] = { d: d, b: 0, l: 0, ob: 0, bt: 0, obt: 0 }); };
+    (L.rows || []).forEach(function (r) { var x = g(dd(r)); x.b += n(r.b); x.bt += n(r.b) * bsz(r); x.l += n(r.l); });
+    (L.opens || []).forEach(function (o) { var x = g(dd(o)); x.ob += n(o.b); x.obt += n(o.b) * (n(o.bs) || 6); });
+    return Object.keys(m).map(Number).sort(function (a, b) { return a - b; }).map(function (d) { return m[d]; });
+  }
+  function renderOpen() {
+    $('#noLoad2').hidden = !!work; $('#openBody').hidden = !work;
+    if (!work) return;
+    var L = work;
+    $('#openMeta').textContent = [L.container && ('Container ' + L.container), L.vehicle && ('Vehicle ' + L.vehicle), fmtDate(L.date)].filter(Boolean).join(' · ');
+    var byD = {}, ty = 0, bn = 0;
+    L.opens.forEach(function (o) { var t = oTotal(o); ty += t; bn += n(o.b); byD[dd(o)] = (byD[dd(o)] || 0) + t; });
+    var bal0 = balance(L), gb = 0, leftT = 0;
+    bal0.forEach(function (x) { gb += x.b; leftT += x.d * (x.bt - x.obt); });
+    var kul = loadTotal(L);
+    var stats = [['Kul tyre (counting)', kul], ['Tyre khule (record)', ty], ['Bundle gine', gb], ['Bundle khule', bn], ['Bundle kholna baaki', gb - bn], ['Bundle mein tyre baaki', leftT]];
+    Object.keys(byD).map(Number).sort(function (a, b) { return a - b; }).forEach(function (d) { stats.push([d + ' doubling khule', byD[d]]); });
+    strip($('#openStrip'), 'Total tyre baaki', kul - ty, stats);
+    renderOpenPreview();
+
+    var log = $('#openLog');
+    if (!L.opens.length) {
+      log.innerHTML = '<div class="list"><div class="empty">Abhi koi khule bundle ka record nahi hai. Upar date, doubling aur bundle bharke "Record jodo" dabao.</div></div>';
+    } else {
+      var items = L.opens.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+      log.innerHTML = '<div class="list">' + items.map(function (o) {
+        var what = [o.size, o.type, o.brand].filter(Boolean).join(' ');
+        var confirming = pendingDelOpen === o.id;
+        return '<div class="list-item" data-id="' + esc(o.id) + '">' +
+          '<div class="meta"><b>' + esc(fmtDate(o.date)) + (what ? ' · ' + esc(what) : '') + '</b><span>' + esc(formula(dd(o), n(o.b), 0, n(o.bs) || 6)) + '</span></div>' +
+          '<div class="actions"><span class="tot"><small>tyre</small><strong>' + oTotal(o) + '</strong></span>' +
+          '<button type="button" class="btn ' + (confirming ? 'warn' : '') + '" data-act="odel">' + (confirming ? 'Pakka hatao?' : 'Hatao') + '</button></div></div>';
+      }).join('') + '</div>';
+    }
+
+    var bal = balance(L), over = false, tb = 0, tob = 0, ttot = 0, ttl = 0;
+    var body = bal.map(function (x) {
+      var left = x.b - x.ob; if (left < 0) over = true;
+      var looseNow = x.l + x.obt;
+      var total = x.d * ((x.bt - x.obt) + looseNow);
+      var tyLeft = x.d * (x.bt - x.obt);
+      tb += x.b; tob += x.ob; ttot += total; ttl += tyLeft;
+      return '<tr><td>' + x.d + ' doubling</td><td class="n">' + x.b + '</td><td class="n">' + x.ob + '</td><td class="n' + (left < 0 ? ' bad' : '') + '">' + left + '</td><td class="n' + (tyLeft < 0 ? ' bad' : '') + '">' + tyLeft + '</td><td class="n">' + looseNow + '</td><td class="n q">' + total + '</td></tr>';
+    }).join('');
+    if (!bal.length) { $('#openBal').innerHTML = '<div class="empty">Counting mein lines bharo, phir yahan hisaab dikhega.</div>'; }
+    else {
+      $('#openBal').innerHTML = '<table style="min-width:600px"><thead><tr><th>Doubling</th><th class="n">Bundle gine</th><th class="n">Bundle khule</th><th class="n">Bundle baaki</th><th class="n">Tyre kholna baaki</th><th class="n">Pcs tyre ab</th><th class="n">Kul tyre</th></tr></thead><tbody>' + body +
+        '</tbody><tfoot><tr><td>Total</td><td class="n">' + tb + '</td><td class="n">' + tob + '</td><td class="n">' + (tb - tob) + '</td><td class="n">' + ttl + '</td><td class="n"></td><td class="n">' + ttot + '</td></tr></tfoot></table>';
+    }
+    $('#openWarn').textContent = over ? 'Khule bundle gine hue bundle se zyada hain. Counting ya record check karo.' : '';
+  }
+  var oTimer;
+  function oStatus(msg, isErr) {
+    var el = $('#oStatus'); el.textContent = msg; el.className = 'status' + (isErr ? ' err' : '');
+    clearTimeout(oTimer); oTimer = setTimeout(function () { el.textContent = ''; }, 4000);
+  }
+  $('#openForm').addEventListener('input', function (e) {
+    var f = e.target.dataset.o;
+    if (!f) return;
+    oDraft[f] = (f === 'date' || f === 'size' || f === 'brand' || f === 'type') ? e.target.value : n(e.target.value);
+    renderOpenPreview();
+  });
+  $('#oAdd').addEventListener('click', function () {
+    if (!work) return;
+    if (!n(oDraft.b)) { oStatus('Kam se kam ek bundle ki ginti bharo.', true); return; }
+    work.opens.push({ id: nid('o'), date: oDraft.date || today(), size: (oDraft.size || '').trim(), brand: (oDraft.brand || '').trim(), type: (oDraft.type || '').trim(), d: dd(oDraft), b: n(oDraft.b), bs: n(oDraft.bs) });
+    oDraft = { date: oDraft.date || today(), size: '', brand: '', type: '', d: dd(oDraft), b: 0, bs: oDraft.bs };
+    renderOpenForm(); renderOpen(); scheduleSave();
+    oStatus('Record jud gaya.');
+  });
+  $('#openLog').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act=odel]');
+    if (!b || !work) return;
+    var id = b.closest('.list-item').dataset.id;
+    if (pendingDelOpen !== id) { pendingDelOpen = id; renderOpen(); return; }
+    work.opens = work.opens.filter(function (o) { return o.id !== id; });
+    pendingDelOpen = null;
+    renderOpen(); scheduleSave();
+  });
+
+  /* ---------- summary ---------- */
+  function scopeLoads() {
+    if (sumScope === 'all') return Array.from(loads.keys()).map(viewOf).filter(Boolean);
+    return work ? [work] : [];
+  }
+  function aggregate() {
+    var rows = [];
+    scopeLoads().forEach(function (L) { (L.rows || []).forEach(function (r) { rows.push(r); }); });
+    if (sumGroup === 'd') {
+      var m = {};
+      rows.forEach(function (r) {
+        var t = rowTotal(r); if (!t) return;
+        var d = dd(r), g = m[d] || (m[d] = { d: d, b: 0, l: 0, t: 0 });
+        g.b += n(r.b); g.l += n(r.l); g.t += t;
+      });
+      return { mode: 'd', list: Object.keys(m).map(Number).sort(function (a, b) { return a - b; }).map(function (d) { return m[d]; }) };
+    }
+    var map = {}, ds = {};
+    rows.forEach(function (r) {
+      var t = rowTotal(r), sz0 = [(r.size || '').trim().toUpperCase(), (r.type || '').trim()].filter(Boolean).join(' · '), br0 = (r.brand || '').trim();
+      if (!t && !sz0 && !br0) return;
+      var sz = sumGroup === 'brand' ? '' : sz0, br = sumGroup === 'size' ? '' : br0;
+      var key = sz + '|' + br.toLowerCase();
+      var g = map[key] || (map[key] = { size: sumGroup === 'brand' ? '' : (sz || '—'), brand: sumGroup === 'size' ? '' : (br || '—'), byD: {}, t: 0 });
+      var d = dd(r); g.byD[d] = (g.byD[d] || 0) + t; g.t += t; ds[d] = 1;
+    });
+    var list = Object.keys(map).map(function (k) { return map[k]; });
+    list.sort(function (a, b) { return a.size.localeCompare(b.size, undefined, { numeric: true }) || a.brand.localeCompare(b.brand); });
+    return { mode: 'sb', list: list, ds: Object.keys(ds).map(Number).sort(function (a, b) { return a - b; }) };
+  }
+  function renderSummary() {
+    $('#scopeAll').textContent = 'Saare loads (' + loads.size + ')';
+    if (sumScope === 'load') {
+      $('#scopeMeta').textContent = work ? [work.container && ('Container ' + work.container), work.vehicle && ('Vehicle ' + work.vehicle), fmtDate(work.date)].filter(Boolean).join(' · ') : 'Koi load select nahi hai.';
+    } else {
+      $('#scopeMeta').textContent = loads.size + ' load ka milaakar hisaab.';
+    }
+    var A = aggregate();
+    if (!A.list.length) {
+      $('#sumTable').innerHTML = '<div class="empty">Abhi koi tyre count nahi hua. Counting mein lines bharo.</div>';
+      return;
+    }
+    if (A.mode === 'd') {
+      var sb = 0, sl = 0, st = 0;
+      A.list.forEach(function (g) { sb += g.b; sl += g.l; st += g.t; });
+      $('#sumTable').innerHTML = '<table style="min-width:360px"><thead><tr><th>Doubling</th><th class="n">Bundle</th><th class="n">Pcs tyre</th><th class="n">Kul tyre</th></tr></thead><tbody>' +
+        A.list.map(function (g) { return '<tr><td>' + g.d + ' doubling</td><td class="n">' + g.b + '</td><td class="n">' + g.l + '</td><td class="n q">' + g.t + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>Total</td><td class="n">' + sb + '</td><td class="n">' + sl + '</td><td class="n">' + st + '</td></tr></tfoot></table>';
+      return;
+    }
+    var showSize = sumGroup !== 'brand', showBrand = sumGroup !== 'size';
+    var colTot = {}, grand = 0;
+    A.list.forEach(function (g) { grand += g.t; A.ds.forEach(function (d) { colTot[d] = (colTot[d] || 0) + (g.byD[d] || 0); }); });
+    var head = '<tr>' + (showSize ? '<th>Size</th>' : '') + (showBrand ? '<th>Brand</th>' : '') +
+      A.ds.map(function (d) { return '<th class="n">' + d + ' doubling</th>'; }).join('') + '<th class="n">Kul tyre</th></tr>';
+    var body = A.list.map(function (g) {
+      return '<tr>' + (showSize ? '<td>' + esc(g.size) + '</td>' : '') + (showBrand ? '<td>' + esc(g.brand) + '</td>' : '') +
+        A.ds.map(function (d) { return '<td class="n">' + (g.byD[d] || '') + '</td>'; }).join('') + '<td class="n q">' + g.t + '</td></tr>';
+    }).join('');
+    var span = (showSize ? 1 : 0) + (showBrand ? 1 : 0);
+    var foot = '<tr><td colspan="' + span + '">Total</td>' + A.ds.map(function (d) { return '<td class="n">' + colTot[d] + '</td>'; }).join('') + '<td class="n">' + grand + '</td></tr>';
+    $('#sumTable').innerHTML = '<table><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table>';
+  }
+  function summaryText() {
+    var A = aggregate(), lines = [];
+    if (sumScope === 'load' && work) {
+      lines.push([work.container && ('Container: ' + work.container), work.vehicle && ('Vehicle: ' + work.vehicle), fmtDate(work.date)].filter(Boolean).join(' | '));
+    } else { lines.push('Saare loads (' + loads.size + ')'); }
+    var grand = 0;
+    if (A.mode === 'd') {
+      A.list.forEach(function (g) { lines.push(g.d + ' doubling = ' + g.t + '  (' + g.b + ' bundle + ' + g.l + ' pcs)'); grand += g.t; });
+    } else {
+      A.list.forEach(function (g) {
+        var label = [g.size, g.brand].filter(Boolean).join(' ');
+        var parts = A.ds.filter(function (d) { return g.byD[d]; }).map(function (d) { return d + 'D: ' + g.byD[d]; }).join(', ');
+        lines.push(label + ' = ' + g.t + (parts ? '  (' + parts + ')' : '')); grand += g.t;
+      });
+    }
+    lines.push('Kul tyre = ' + grand);
+    return lines.join('\n');
+  }
+  var copyTimer;
+  function copyMsg(msg) {
+    var el = $('#copyStatus'); el.textContent = msg;
+    clearTimeout(copyTimer); copyTimer = setTimeout(function () { el.textContent = ''; }, 4000);
+  }
+  $('#copyBtn').addEventListener('click', function () {
+    var text = summaryText(), ta = $('#copyArea');
+    var fallback = function () { ta.hidden = false; ta.value = text; ta.focus(); ta.select(); copyMsg('Neeche ka text select karke copy karo.'); };
+    try { navigator.clipboard.writeText(text).then(function () { ta.hidden = true; copyMsg('Copy ho gaya.'); }, fallback); }
+    catch (e) { fallback(); }
+  });
+  document.querySelectorAll('[data-scope]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      sumScope = b.dataset.scope;
+      document.querySelectorAll('[data-scope]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      renderSummary();
+    });
+  });
+  document.querySelectorAll('[data-group]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      sumGroup = b.dataset.group;
+      document.querySelectorAll('[data-group]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      renderSummary();
+    });
+  });
+
+  /* ---------- sheet settings ---------- */
+  $('#sheetUrl').value = sheetUrl();
+  function sendAllToSheet() {
+    if (!sheetUrl()) { sheetMsg('Pehle Web App URL daalo.', true); return; }
+    if (dirty || timer) flush();
+    var ops = Array.from(loads.keys()).map(function (id) { return { type: 'upsert', load: sheetLoad(id, viewOf(id)) }; });
+    if (!ops.length) { sheetMsg('Abhi koi load nahi hai.', true); return; }
+    sheetMsg('Bhej raha hoon…');
+    sheetSend(ops).then(function (ok) { if (ok) sheetMsg(ops.length + ' load Google Sheet mein bhej diye.'); });
+  }
+  $('#sheetSave').addEventListener('click', function () {
+    var v = $('#sheetUrl').value.trim();
+    try { if (v) localStorage.setItem('tt.sheet', v); else localStorage.removeItem('tt.sheet'); } catch (e) {}
+    if (!v) { sheetMsg('Link hata diya.'); return; }
+    sendAllToSheet();
+  });
+  $('#sheetAll').addEventListener('click', sendAllToSheet);
+
+  $('#payCfgReset').addEventListener('click', function () {
+    payMap = {};
+    try { localStorage.removeItem('tt.payfactor'); } catch (e) {}
+    savePayCfg();
+    buildPayCfg(); updatePayout(); renderPay();
+  });
+
+  /* ---------- tabs ---------- */
+  function setMode(m) {
+    tab = m;
+    ['count', 'open', 'sum', 'pay'].forEach(function (k) {
+      $('#view-' + k).hidden = k !== m;
+      $('#tab-' + k).setAttribute('aria-selected', String(k === m));
+    });
+    if (m === 'sum') renderSummary();
+    if (m === 'open') renderOpen();
+    if (m === 'pay') renderPay();
+  }
+  ['count', 'open', 'sum', 'pay'].forEach(function (k) {
+    $('#tab-' + k).addEventListener('click', function () { setMode(k); });
+  });
+
+  function renderAll() {
+    renderLoads(); renderHead(); renderRows(); renderStrip(); renderOpenForm(); renderOpen(); renderSummary(); renderPay();
+  }
+
+  /* ---------- data from the store ---------- */
+  function editingNow() {
+    var a = document.activeElement;
+    return !!(a && a.tagName === 'INPUT' && (a.closest('#view-count') || a.closest('#view-open')));
+  }
+  function onData(snap) {
+    var next = new Map();
+    snap.docs.forEach(function (d) { var x = d.data(); if (x) next.set(d.id, x); });
+    var first = !loaded;
+    loads = next; loaded = true;
+    if (cur && !loads.has(cur) && !inflight && !dirty) { cur = null; work = null; }
+    if (first || (!cur && loads.size)) {
+      pickDefault(); renderAll(); return;
+    }
+    if (cur && work && loads.has(cur) && !dirty && !inflight && !timer) {
+      var remote = normalize(loads.get(cur));
+      if (canon(remote) !== canon(work) && !editingNow()) {
+        work = Object.assign({ id: cur }, remote);
+        renderAll(); return;
+      }
+    }
+    renderLoads(); renderSummary();
+    if (tab === 'open') renderOpen();
+  }
+
+  (async function init() {
+    renderAll(); setMode('count');
+    var c = window.claude;
+    try { db = c && c.use ? await c.use('db') : null; } catch (e) { db = null; }
+    if (!db) {
+      try {
+        var saved = JSON.parse(localStorage.getItem('tt.loads') || '[]');
+        loads = new Map(saved);
+      } catch (e) { loads = new Map(); }
+      seedLoads();
+      loaded = true; pickDefault();
+      banner(sheetUrl() ? 'Data is browser mein save hota hai aur Google Sheet mein bhi jaata hai.' : 'Data sirf is browser mein save hoga. Google Sheet mein bhejne ke liye neeche Sheet link daalo.', false);
+      renderAll();
+      return;
+    }
+    var slow = setTimeout(function () { banner('Data abhi load nahi hua. Internet check karo.', true); }, 10000);
+    if (c.sheet) db.collection('settings').onSnapshot(function (snap) {
+      snap.docs.forEach(function (x) {
+        if (x.id !== 'payfactor') return;
+        payMap = x.data().map || {};
+        if (!document.activeElement || !document.activeElement.dataset.pf) buildPayCfg();
+        updatePayout(); renderPay();
+      });
+    });
+    db.collection('loads').onSnapshot(function (snap) {
+      if (!snap.metadata.fromCache || !snap.empty) { clearTimeout(slow); banner(''); }
+      if (snap.metadata.fromCache && snap.empty && !loaded) return;
+      onData(snap);
+    }, function () {
+      clearTimeout(slow);
+      loaded = true; banner('Data load nahi ho paya. Page dubara kholo.', true); renderAll();
+    });
+  })();
+})();
+</script>
+
+</body></html>

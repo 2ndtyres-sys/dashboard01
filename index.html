@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHAURASIA TYRES - Tyre Inventory Management System</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#24364b">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-mark">🛞</div>
+      <h1>CHAURASIA TYRES</h1>
+      <p>Tyre Inventory Management System</p>
+      <form id="loginForm">
+        <label>Username<input id="loginUser" value="admin" required></label>
+        <label>Password<input id="loginPass" type="password" value="admin123" required></label>
+        <button class="btn primary" type="submit">Login</button>
+        <small>Demo login: admin / admin123</small>
+      </form>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span>🛞</span><div><b>CHAURASIA TYRES</b><small>Tyre Inventory Management System</small></div></div>
+      <nav id="nav">
+        <button data-page="dashboard" class="active">📊 Dashboard</button>
+        <button data-page="inventory">🛞 Live Inventory</button>
+        <button data-page="tyres">📋 Tyre Master</button>
+        <button data-page="warehouses">🏭 Warehouses</button>
+        <button data-page="locations">📍 Locations</button>
+        <button data-page="suppliers">🚚 Suppliers</button>
+        <button data-page="customers">👥 Customers</button>
+        <button data-page="purchases">🛒 Purchases</button>
+        <button data-page="transfers">🔄 Warehouse Transfer</button>
+        <button data-page="sales">💰 Sales</button>
+        <button data-page="rates">🏷️ A / B / C Rates</button>
+        <button data-page="fitment">🚗 Vehicle Fitment</button>
+        <button data-page="receipts">🧾 Receipts</button>
+        <button data-page="payments">💸 Payments</button>
+        <button data-page="reports">📈 Reports</button>
+        <button data-page="tally">🧮 Tyre Tally</button>
+        <button data-page="quotation">📝 Quotation ▾</button><div id="qsub" class="qsub hidden"><button data-q="tabDash">👥 Parties</button><button data-q="tabItems">🛍️ Items</button><button data-q="tabNew">🧾 Sale / नई कोटेशन</button><button data-q="tabAcc">💰 Accounts</button><button data-q="tabDisp">🚚 Dispatch</button><button data-q="tabLog">📋 सारी कोटेशन</button><button data-q="tabPhoto">🖼️ कोटेशन फोटो1</button><button data-q="tabPacker">📦 Packer Slip</button><button data-q="tabData">💾 Data / Backup</button></div>
+        <button data-page="users">👤 Users</button>
+      </nav>
+      <div class="sidebar-bottom"><button id="resetDemo" class="danger-link">Reset demo data</button><button id="logout" class="danger-link">Logout</button></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><div><h2 id="pageTitle">Dashboard</h2><span id="breadcrumb">Tyre Inventory / Dashboard</span></div><div class="top-actions"><span id="today"></span><span class="user-pill">👤 Admin</span></div></header>
+      <section id="content" class="content"></section>
+    </main>
+  </div>
+  <div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-close" onclick="closeModal()">×</button><div id="modalBody"></div></div></div>
+  <div id="toast" class="toast"></div>
+  <script src="sheet-config.js"></script>
+  <script src="app.js"></script>
+  <script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<script>
+(function(){
+  const nav=document.getElementById("nav"), sub=document.getElementById("qsub"), main=nav.querySelector('[data-page="quotation"]');
+  let tab="tabDash";
+  const frame=()=>document.querySelector('#content iframe[title="Quotation Manager"]');
+  const mark=()=>sub.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.q===tab));
+  const send=()=>{const f=frame(); if(f) f.contentWindow.postMessage({qtab:tab},"*")};
+  nav.addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.q){ tab=b.dataset.q; mark(); if(frame()) send(); else main.click(); }
+    else if(b===main){ if(!e.isTrusted) sub.classList.remove("hidden"); else sub.classList.toggle("hidden"); }
+    else sub.classList.add("hidden");
+    main.textContent="📝 Quotation "+(sub.classList.contains("hidden")?"▾":"▴"); mark();
+  });
+  addEventListener("message",e=>{
+    const f=frame(); if(!f||e.source!==f.contentWindow) return;
+    if(e.data.qready) send();
+    if(e.data.qactive){ tab=e.data.qactive; mark(); }
+  });
+})();
+</script>
+</body>
+</html>

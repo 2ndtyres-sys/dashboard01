@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>कोटेशन मैनेजर — Tyre Quotation</title>
+<style>
+:root{
+  --ink:#2a2622; --paper:#f6f1e7; --rail:#c9beac; --card:#fffdf8;
+  --accent:#c65d1e; --accent2:#5a6b52; --danger:#a13b2b; --good:#3d6b4a;
+  --line:#d8cdb8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#ece5d8; --paper:#1c1a17; --rail:#413b32; --card:#26221d;
+    --line:#3a352c;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#ece5d8; --paper:#1c1a17; --rail:#413b32; --card:#26221d; --line:#3a352c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 14px 60px}
+h1{font-family:Georgia,serif;font-size:1.5rem;margin:0 0 4px;letter-spacing:.2px}
+.sub{color:var(--accent2);font-size:.9rem;margin-bottom:18px}
+nav{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+nav button{background:var(--card);border:1px solid var(--rail);color:var(--ink);padding:9px 16px;border-radius:7px;cursor:pointer;font-size:.92rem}
+nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{display:block;font-size:.78rem;color:var(--accent2);margin-bottom:3px}
+input,select,textarea{width:100%;padding:7px 8px;border:1px solid var(--rail);border-radius:6px;background:var(--paper);color:var(--ink);font-size:.92rem}
+textarea{resize:vertical;min-height:44px}
+.section-title{font-weight:600;margin:6px 0 10px;font-size:1.02rem;border-bottom:2px solid var(--accent);display:inline-block;padding-bottom:2px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{border:1px solid var(--line);padding:6px;text-align:center}
+th{background:var(--rail);color:var(--ink)}
+td input{padding:4px;font-size:.85rem;text-align:center}
+.tblwrap{overflow-x:auto}
+.row-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button.btn{background:var(--accent);color:#fff;border:none;padding:9px 16px;border-radius:7px;cursor:pointer;font-size:.9rem}
+button.btn.secondary{background:var(--accent2)}
+button.btn.danger{background:var(--danger)}
+button.btn.ghost{background:transparent;border:1px solid var(--rail);color:var(--ink)}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:12px}
+.tot{background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+.tot b{display:block;font-size:1.05rem}
+.list-row{display:grid;grid-template-columns:1.1fr 1.4fr 1fr 1fr 1fr auto;gap:8px;padding:8px;border-bottom:1px solid var(--line);align-items:center;font-size:.88rem}
+.list-row.head{font-weight:600;color:var(--accent2);border-bottom:2px solid var(--rail)}
+.tag{padding:2px 8px;border-radius:20px;font-size:.75rem;display:inline-block}
+.tag.pending{background:#f0d9a8;color:#6b4a10}
+.tag.sent{background:#c3dccb;color:var(--good)}
+.tag.delivered{background:#bcd3f0;color:#264a7a}
+.tag.cancel{background:#eec2ba;color:var(--danger)}
+.empty{text-align:center;padding:30px;color:var(--accent2)}
+.slip{background:#fff;color:#1a1a1a;padding:20px;border-radius:6px}
+.slip h2{margin:0 0 2px;font-size:1.2rem}
+.slip small{color:#555}
+.slip table{font-size:.82rem;margin-top:10px}
+.slip .foot{margin-top:14px;font-size:.78rem;color:#555;white-space:pre-line}
+.p1.vert{max-width:520px;margin-left:auto;margin-right:auto}
+@page{size:A4 portrait;margin:10mm}
+@media print{ nav,.no-print{display:none!important} body{background:#fff} .wrap{max-width:100%} }
+input[type=search]{max-width:280px}
+.p1{background:#fff;color:#1a1a1a;padding:14px;border-radius:6px;font-size:.82rem}
+.p1 table{width:100%;border-collapse:collapse;font-size:.8rem}
+.p1 td,.p1 th{border:1px solid #999;padding:4px 6px}
+.p1 td input,.p1 td select{border:none;background:transparent;width:100%;font-size:.8rem;padding:2px;color:#1a1a1a}
+.p1 .lbl{background:#eee;font-weight:600;white-space:nowrap;width:1%}
+.p1 .side{width:90px}
+.p1 h2{margin:0 0 8px;font-size:1.05rem;text-align:center}
+.p1 .foot-note{font-size:.72rem;color:#333;white-space:pre-line;padding:6px}
+.pkr-title{background:#000;color:#fff;text-align:center;font-size:1.15rem;font-weight:700;padding:10px;border-radius:4px 4px 0 0}
+.pkr-hdr{background:#eee}
+.chk{width:22px;height:22px;cursor:pointer}
+.dash{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){.dash{grid-template-columns:1fr}}
+.plist{max-height:70vh;overflow:auto;margin-top:10px}
+.prow{display:flex;justify-content:space-between;gap:8px;padding:9px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.prow.active{background:var(--rail)}
+.prow small{display:block;color:var(--accent2)}
+.due{color:var(--danger);font-weight:600}
+.ok{color:var(--good);font-weight:600}
+.tag.paid{background:#c3dccb;color:var(--good)}
+.mini{padding:4px 8px!important;font-size:.78rem!important;margin:2px}
+.detail{text-align:left;background:var(--paper)}
+.note{margin-top:10px;padding:10px;border:1px dashed var(--accent);border-radius:7px;font-size:.88rem}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90%}
+/* ---- desktop-billing style layout ---- */
+:root,:root[data-theme="dark"],:root:not([data-theme="light"]){--ink:#2b3040;--paper:#f4f6f9;--rail:#d5dbe5;--card:#fff;--line:#e3e7ee;--accent:#f29d38;--accent2:#6b7385;--danger:#e0334c;--good:#14a77b}
+body{background:#d3dde8;font-family:Roboto,"Segoe UI",sans-serif}
+.app{display:flex;min-height:100vh}
+.side{width:220px}
+aside{width:220px;flex:none;background:#14162b;color:#fff;padding:14px 8px;position:sticky;top:0;height:100vh;overflow:auto}
+aside h1{font-family:inherit;font-size:1rem;margin:4px 8px 2px}
+aside .sub{color:#9aa0b8;font-size:.72rem;margin:0 8px 14px}
+aside nav{flex-direction:column;gap:4px;flex-wrap:nowrap}
+aside nav button{background:transparent;border:0;color:#e6e8f2;text-align:left;padding:11px 10px}
+aside nav button.active{background:#2a2e4d;color:#fff}
+#syncBadge{color:#9aa0b8!important;margin:14px 8px!important;font-size:.72rem!important}
+main{flex:1;min-width:0}
+.top{display:flex;gap:10px;align-items:center;background:#fff;padding:10px 14px;flex-wrap:wrap}
+.top input{flex:1;min-width:160px;border:0;background:#fff}
+.pill{border:0;border-radius:30px;padding:9px 18px;cursor:pointer;font-weight:500;background:#e3f0ff;color:#0b6fd8}
+.pill.red{background:#ffe3e8;color:#d81b43}
+.wrap{max-width:none;margin:0;padding:10px}
+.card{border:0;border-radius:4px;box-shadow:0 1px 4px #0002;margin-bottom:10px;padding:14px}
+th{background:#fafbfc;color:var(--accent2);font-weight:600;font-size:.76rem;text-transform:uppercase}
+.dash{gap:10px;grid-template-columns:320px minmax(0,1fr)}
+.plist{max-height:calc(100vh - 200px);margin:0 -14px}
+.prow{align-items:center;padding:11px 14px;border:0}
+.prow.active,.prow:hover{background:#cfe6f5}
+.phead{display:flex;justify-content:space-between;padding:8px 14px;margin:8px -14px 0;background:#fafbfc;color:var(--accent2);font-size:.74rem;font-weight:600}
+.addbtn{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:9px 16px;cursor:pointer;float:right;margin-bottom:10px}
+.bluebtn{background:#0b7ae6;color:#fff;border:0;border-radius:5px;padding:9px 16px;cursor:pointer}
+.hrow{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;line-height:2}
+.thead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;text-transform:uppercase;font-weight:500}
+.thead input{max-width:240px}
+#partyPane th,#partyPane td,#itemPane th,#itemPane td{border-width:0 1px 1px 0;white-space:nowrap}
+#partyPane .detail{white-space:normal}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+details.more{display:inline-block;vertical-align:middle}
+details.more summary{list-style:none;cursor:pointer;padding:2px 9px;font-size:1.1rem}
+details.more[open] button{display:block;width:100%}
+@media (max-width:760px){.app{display:block}aside{width:auto;height:auto;position:static}aside nav{flex-direction:row;overflow-x:auto}aside nav button{white-space:nowrap}.dash{grid-template-columns:minmax(0,1fr)}.plist{max-height:260px}}
+@media print{aside,.top{display:none!important}}
+.badge{float:right;background:var(--danger);color:#fff;border-radius:20px;font-size:.72rem;padding:1px 7px;margin-left:8px}
+.flow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{background:#fff;border:1px solid var(--rail);border-radius:30px;padding:7px 14px;cursor:pointer;color:var(--ink)}
+.chip.on{background:#0b7ae6;border-color:#0b7ae6;color:#fff}
+.job{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+#remind{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:14px}
+#remind .card{width:100%;max-width:480px;max-height:85vh;overflow:auto}
+</style>
+<script src="sheet-config.js"></script>
+<script src="sheet-sync.js"></script>
+</head>
+<body>
+<div class="app">
+<aside class="no-print">
+  <h1>🛞 कोटेशन मैनेजर</h1>
+  <div class="sub">Naitional Tyre</div>
+  <nav>
+    <button id="tabDash" class="active">👥 Parties</button>
+    <button id="tabItems">🛍️ Items</button>
+    <button id="tabNew">🧾 Sale / नई कोटेशन</button>
+    <button id="tabAcc">💰 Accounts</button>
+    <button id="tabDisp">🚚 Dispatch</button>
+    <button id="tabLog">📋 सारी कोटेशन</button>
+    <button id="tabPhoto">🖼️ कोटेशन फोटो1</button>
+    <button id="tabPacker">📦 Packer Slip</button>
+    <button id="tabData">💾 Data / Backup</button>
+  </nav>
+  <div id="syncBadge">⏳ Sync चेक हो रहा है...</div>
+</aside>
+<main>
+<div class="top no-print">
+  <input id="globalQ" type="search" placeholder="🔍 Search Transactions (नाम / मोबाइल / ID)" style="max-width:none">
+  <button class="pill red" id="topNew">+ Add Sale</button>
+  <button class="pill" id="bell">🔔 Reminder</button>
+  <button class="pill" onclick="window.print()">🖨️ Print</button>
+</div>
+<div class="wrap">
+  <div id="viewNew"></div>
+  <div id="viewDash" style="display:none"></div>
+  <div id="viewItems" style="display:none"></div>
+  <div id="viewAcc" style="display:none"></div>
+  <div id="viewDisp" style="display:none"></div>
+  <div id="viewData" style="display:none"></div>
+  <div id="remind" class="no-print"></div>
+  <div id="toast" class="no-print"></div>
+  <div id="viewLog" style="display:none"></div>
+  <div id="viewPhoto" style="display:none"></div>
+  <div id="viewPacker" style="display:none"></div>
+</div>
+</main>
+</div>
+
+<script>
+const K='quotations_v1';
+const DROPDOWNS = {
+  company:['Mix','MRF','TVS','SD','Innovative','Ceat','civil','Civil A+','SD A+','SUMOTO','TH','Apollo','Kumoto','New','TH A+','CH','2ND TYRE','Apollo A+','Sumoto','Kelly / goodyear','Japani','JK tyre'],
+  grade:['Full Maal 90-100%','Medium Maal 70-80%','OTHER','Design Wala 30-40%','50-60%','Mix Lot'],
+  repairing:['No Repairing- Khulla cut','Cut Repairing','Chira Repairing','Ok','Dabal Beed','Single Beed','H-Down','Remould Tyre','Mix Lot','Scrap','Ring Press','Other','Khol Wala','new tyre','Number cut'],
+  orderStatus:['confirmed','on hold','NOT CONFIRM','cancle'],
+  orderKiSthiti:['STOCK NOT AVAILABLE.','A-Check Stock','B-Vendor Search','C-factory jana hai ct','C-factory se aana hai ct','C-MUKESH factory- (ana hai)','C-MUKESH FactoRy- (jana hai)','C-TRANSPORT NAGAR JANA HAI','C-TRANSPORT NAGAR SE ANA HAI','CHANCHAL Factory jana hai','chanchal factory se ana hai','D.proccesing - polish/chira/finishing/grinding','E.Quality checking','F.-Packing','G.ready for dispatch','H.-Dispatch from godown','I-Delivered To Transport','J-LR Number','K.- Transport Dispatched','L.Partial Delivery Done','M-Closed'],
+  malNikalne:['asgar','Shamsher','Gopal Kumar','gyanendra','AMIT YADAV','self','Ankit Yadav','BIRJU'],
+  qualityChecker:['Shamsher khan','ankit yadav','Gopal Kumar','Samsher Khan','Birju'],
+  loadingPerson:['Amit Bhaiya','Laxmi loading','self','Shamesher bhaiya','Ratan loading','Porter','Vinayak loading','Aklesh bhaiya'],
+  payConfirm:['B- Partial payment done','C- Payment DUE/PENDING','D- Payment adjustment','A- Full payment received'],
+  invoiceStage:['Invoice Done','Invoice Draft','PERFOMA INVOICE','Not Needed','Cancel'],
+  salesman:['Shubh','Arjun','Brijbhan khushwaha','Shamsher Khan','Vaishali'],
+  invoiceOwner:['RITIK SHARMA','KARAN RAJAK'],
+  accountBank:['Bizcore','Shubh','Trade and Sales']
+};
+function opts(arr, sel){ return arr.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join(''); }
+let dbHandle=null, useDb=false, quotationsCache=[], currentTab='new';
+function loadLocal(){ try{ const r=JSON.parse(localStorage.getItem(K)||'[]'); return Array.isArray(r)?r:[]; }catch(e){ return []; } }
+function saveLocal(list){ localStorage.setItem(K, JSON.stringify(list)); }
+async function initStore(){
+  try{
+    if(window.claude && typeof window.claude.use==='function'){
+      const db = await window.claude.use('db');
+      if(db){
+        dbHandle = db; useDb = true;
+        await new Promise(done=>{
+          dbHandle.collection('quotations').onSnapshot(
+            snap=>{ quotationsCache = snap.docs.map(d=>d.data()); onQuotationsChanged(); done(); },
+            err=>{ console.error('db error', err); done(); }
+          );
+        });
+        setSyncBadge('cloud');
+        return;
+      }
+    }
+  }catch(e){ console.error(e); }
+  useDb = false;
+  quotationsCache = loadLocal();
+  setSyncBadge('local');
+}
+function setSyncBadge(mode){
+  const el = document.getElementById('syncBadge');
+  if(!el) return;
+  el.textContent = mode==='cloud' ? '🟢 Cloud Sync — फोन/लैपटॉप हर जगह एक जैसा डेटा' : '🟡 सिर्फ़ इसी ब्राउज़र में सेव (Cloud उपलब्ध नहीं)';
+  el.style.color = mode==='cloud' ? 'var(--good)' : 'var(--accent2)';
+}
+function onQuotationsChanged(){
+  if(currentTab==='new' && !editingId){
+    const q=document.getElementById('qid');
+    if(q && quotationsCache.some(r=>r.id===q.value)) q.value=newId();
+  }
+  if(currentTab==='dash' && !(document.activeElement && document.activeElement.closest('#partyPane input'))) renderDash();
+  updateBadges();
+  const busy=document.activeElement && document.activeElement.closest('#viewAcc,#viewDisp');
+  if(currentTab==='acc' && !busy) renderAcc();
+  if(currentTab==='disp' && !busy) renderDisp();
+  if(currentTab==='items') renderItems();
+  if(currentTab==='log') renderLog();
+  if(currentTab==='photo') renderPhoto();
+  if(currentTab==='packer') renderPacker();
+}
+async function persistRecord(rec){
+  if(useDb){
+    await dbHandle.collection('quotations').doc(rec.id).set(rec);
+  }else{
+    let list = quotationsCache.slice();
+    const idx = list.findIndex(r=>r.id===rec.id);
+    if(idx>-1) list[idx]=rec; else list.push(rec);
+    saveLocal(list);
+    quotationsCache = list;
+  }
+}
+async function removeRecord(id){
+  if(useDb){
+    await dbHandle.collection('quotations').doc(id).delete();
+  }else{
+    quotationsCache = quotationsCache.filter(r=>r.id!==id);
+    saveLocal(quotationsCache);
+  }
+}
+let items = [];
+let editingId = null;
+
+function blankItem(){ return {name:'',company:'',grade:'',repairing:'Ok',rate:0,pcs:0}; }
+
+function itemsTableHTML(){
+  let rows = items.map((it,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><input data-f="name" data-i="${i}" value="${esc(it.name)}" placeholder="जैसे 155/80/13"></td>
+      <td><select data-f="company" data-i="${i}"><option value="">--</option>${opts(DROPDOWNS.company, it.company)}</select></td>
+      <td>
+        <select data-f="grade" data-i="${i}">
+          <option value="">--</option>${opts(DROPDOWNS.grade, it.grade)}
+        </select>
+      </td>
+      <td>
+        <select data-f="repairing" data-i="${i}">
+          <option value="">--</option>${opts(DROPDOWNS.repairing, it.repairing)}
+        </select>
+      </td>
+      <td><input type="number" step="0.01" data-f="rate" data-i="${i}" value="${it.rate?Number(it.rate).toFixed(2):''}" placeholder="0" style="width:70px"></td>
+      <td><input type="number" data-f="pcs" data-i="${i}" value="${it.pcs||''}" placeholder="0" style="width:60px"></td>
+      <td>${(it.rate*it.pcs).toFixed(2)}</td>
+      <td><button class="btn danger" data-del="${i}" style="padding:4px 8px">✕</button></td>
+    </tr>`).join('');
+  return `<div class="tblwrap"><table>
+    <tr><th>#</th><th>आइटम</th><th>Company</th><th>Grade</th><th>Repairing</th><th>रेट</th><th>पीस</th><th>टोटल</th><th></th></tr>
+    ${rows || '<tr><td colspan="9" class="empty">कोई आइटम नहीं — नीचे से जोड़ें</td></tr>'}
+  </table></div>`;
+}
+
+function esc(s){ return (s||'').toString().replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function computeTotals(form){
+  let totalPcs = items.reduce((a,b)=>a+Number(b.pcs||0),0);
+  let totalAmt = items.reduce((a,b)=>a+Number(b.rate||0)*Number(b.pcs||0),0);
+  let tyreCost = +(totalAmt*0.85).toFixed(2);
+  let repairCost = +(totalAmt*0.15).toFixed(2);
+  let transport = Number(form.transport||0);
+  let loading = Number(form.loading||0);
+  let hamali = Number(form.hamali||0);
+  let purana = Number(form.purana||0);
+  let jama = Number(form.jama||0);
+  let discount = Number(form.discount||0);
+  let saraTotal = totalAmt + loading + hamali + purana;
+  let totalBill = saraTotal - jama - discount;
+  return {totalPcs,totalAmt,tyreCost,repairCost,transport,loading,hamali,purana,jama,discount,saraTotal,totalBill};
+}
+
+function newId(){
+  let max = 2480;
+  quotationsCache.forEach(r=>{
+    const m = /(\d+)/.exec(r.id||'');
+    if(m){ const n = parseInt(m[1],10); if(n>max) max = n; }
+  });
+  return 'EST-' + (max+1);
+}
+
+function renderNew(prefill){
+  const f = prefill || {};
+  const view = document.getElementById('viewNew');
+  view.innerHTML = `
+  <div class="card">
+    ${editingId?`<div class="note" style="margin:0 0 10px">✏️ <b>${esc(editingId)}</b> Edit हो रही है — सेव करने पर यही कोटेशन update होगी।</div>`:''}
+    <div class="section-title">पार्टी विवरण</div>
+    <div class="grid">
+      <div><label>कोटेशन ID (ऑटो)</label><input id="qid" value="${esc(f.id||newId())}" readonly style="background:var(--rail);cursor:not-allowed"></div>
+      <div><label>तारीख</label><input id="qdate" type="date" value="${f.date||new Date().toISOString().slice(0,10)}"></div>
+      <div><label>Party Name</label><input id="partyName" value="${esc(f.partyName||'')}"></div>
+      <div><label>Marka</label><input id="marka" value="${esc(f.marka||'')}"></div>
+      <div><label>Mobile No (10 अंक) *</label><input id="mobile" type="tel" inputmode="numeric" autocomplete="off" value="${esc(f.mobile||'')}"><small id="mobileMsg" class="due"></small></div>
+      <div><label>एड्रेस</label><input id="address" value="${esc(f.address||'')}"></div>
+      <div><label>Salesman</label><select id="salesman"><option value="">--</option>${opts(DROPDOWNS.salesman, f.salesman)}</select></div>
+      <div><label>Customer Type (ऑटो)</label><input id="custType" value="${esc(f.custType||'')}" readonly placeholder="मोबाइल डालते ही" style="background:var(--rail)"></div>
+    </div>
+    <div id="partyNote"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">आइटम्स (टायर)</div>
+    <div id="itemsTable">${itemsTableHTML()}</div>
+    <div class="row-actions">
+      <button class="btn ghost" id="addItem">+ Manual Add</button>
+      <button class="btn ghost" id="byPhoto">📷 Order Photo से Add</button>
+    </div>
+    <div id="photoBox" style="display:none;margin-top:14px;border-top:1px dashed var(--rail);padding-top:12px">
+      <div class="section-title" style="font-size:.95rem">📷 Order Photo se Items जोड़ें (Auto)</div>
+      <div class="row-actions" style="margin-top:6px">
+        <label>Camera <input type="file" id="camPhoto" accept="image/*" capture="environment"></label>
+        <label>Gallery / Image <input type="file" id="orderPhoto" accept="image/*"></label>
+        <button class="btn" id="extractBtn">🤖 Extract करो</button>
+      </div>
+      <div id="extractStatus" style="margin-top:6px;font-size:.82rem;color:var(--accent2)"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">चार्जेज / भुगतान</div>
+    <div class="grid">
+      <div><label>Transport (नाम)</label><input id="transportName" value="${esc(f.transportName||'')}"></div>
+      <div><label>Bus Charges / Transport ₹</label><input id="transport" type="number" value="${f.transport||''}" placeholder="0"></div>
+      <div><label>लोडिंग ₹</label><input id="loading" type="number" value="${f.loading||''}" placeholder="0"></div>
+      <div><label>हम्माली ₹</label><input id="hamali" type="number" value="${f.hamali||''}" placeholder="0"></div>
+      <div><label>पुराना बिल ₹</label><input id="purana" type="number" value="${f.purana||''}" placeholder="0"></div>
+      <div><label>जमा (Advance) ₹</label><input id="jama" type="number" value="${f.jama||''}" placeholder="0"></div>
+      <div><label>Discount ₹</label><input id="discount" type="number" value="${f.discount||''}" placeholder="0"></div>
+      <div><label>BILTY NO</label><input id="bilty" value="${esc(f.bilty||'')}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">स्टेटस</div>
+    <div style="font-size:.82rem;color:var(--accent2);margin-bottom:8px">Confirm करते ही ऑर्डर <b>Dispatch</b> और <b>Accounts</b> दोनों में दिखेगा। Payment और Invoice वहीं से भरें।</div>
+    <div class="grid">
+      <div><label>Order Status</label>
+        <select id="orderStatus"><option value="">--</option>${opts(DROPDOWNS.orderStatus, f.orderStatus)}</select>
+      </div>
+      <div><label>Order ki Sthiti</label>
+        <select id="orderSthiti"><option value="">--</option>${opts(DROPDOWNS.orderKiSthiti, f.orderSthiti)}</select>
+      </div>
+      <div><label>Mal Nikalne Wale Ka Naam</label>
+        <select id="malNikalne"><option value="">--</option>${opts(DROPDOWNS.malNikalne, f.malNikalne)}</select>
+      </div>
+      <div><label>Quality Checker</label>
+        <select id="qualityChecker"><option value="">--</option>${opts(DROPDOWNS.qualityChecker, f.qualityChecker)}</select>
+      </div>
+      <div><label>Loading Responsible</label>
+        <select id="loadingPerson"><option value="">--</option>${opts(DROPDOWNS.loadingPerson, f.loadingPerson)}</select>
+      </div>
+      <div style="display:none"><label>Payment Confirmation Status</label>
+        <select id="payStatus"><option value="">--</option>${opts(DROPDOWNS.payConfirm, f.payStatus)}</select>
+      </div>
+      <div style="display:none"><label>Invoicing Stage</label>
+        <select id="invoiceStage"><option value="">--</option>${opts(DROPDOWNS.invoiceStage, f.invoiceStage)}</select>
+      </div>
+      <div style="display:none"><label>Invoicing Owner</label>
+        <select id="invoiceOwner"><option value="">--</option>${opts(DROPDOWNS.invoiceOwner, f.invoiceOwner)}</select>
+      </div>
+      <div><label>Remarks</label><input id="remarks" value="${esc(f.remarks||'')}"></div>
+    </div>
+    <div style="margin-top:10px"><label>Remarks for Quality Issue</label><textarea id="remarksQ">${esc(f.remarksQ||'')}</textarea></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">टोटल</div>
+    <div id="totalsBox" class="totals"></div>
+    <div class="row-actions">
+      <button class="btn" id="saveQ">✔ Confirm Sale</button>
+      <button class="btn secondary" id="previewQ">🖨️ स्लिप देखें / प्रिंट</button>
+      <button class="btn ghost" id="clearQ">रीसेट</button>
+    </div>
+  </div>
+  `;
+
+  document.getElementById('addItem').onclick = ()=>{ items.push(blankItem()); document.getElementById('itemsTable').innerHTML = itemsTableHTML(); bindItemEvents(); refreshTotals(); };
+  bindItemEvents();
+  refreshTotals();
+  setupExtract();
+  setupMobile();
+
+  ['transport','loading','hamali','purana','jama','discount'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', refreshTotals);
+  });
+  document.getElementById('saveQ').onclick = doSave;
+  document.getElementById('previewQ').onclick = ()=>{ doSave(true); };
+  document.getElementById('clearQ').onclick = ()=>{ items=[]; editingId=null; renderNew(); };
+}
+
+function setupExtract(){
+  const btn = document.getElementById('extractBtn');
+  if(!btn) return;
+  let picked=null;
+  document.getElementById('byPhoto').onclick=()=>{ document.getElementById('photoBox').style.display='block'; };
+  ['camPhoto','orderPhoto'].forEach(id=>document.getElementById(id).onchange=e=>{ picked=e.target.files[0]; });
+  btn.onclick = async ()=>{
+    const status = document.getElementById('extractStatus');
+    if(!picked){ status.textContent = 'पहले फोटो चुनें।'; return; }
+    if(!window.claude || window.claude.sheet || typeof window.claude.use !== 'function'){ status.textContent = 'यह फीचर सिर्फ claude.ai के प्रीव्यू में काम करता है।'; return; }
+    btn.disabled = true;
+    status.textContent = 'चेक हो रहा है...';
+    try{
+      const sample = await window.claude.use('sample');
+      if(!sample){ status.textContent = 'यह फीचर अभी उपलब्ध नहीं है।'; btn.disabled=false; return; }
+      const limits = await sample.limits().catch(()=>null);
+      if(!limits || !limits.images){ status.textContent = 'इस व्यू में फोटो भेजना उपलब्ध नहीं है।'; btn.disabled=false; return; }
+      status.textContent = '🤖 फोटो पढ़ी जा रही है, कृपया रुकें (5-30 सेकंड)...';
+      const prompt = 'यह एक टायर ऑर्डर पर्ची/शीट की फोटो है। इसमें से हर टायर आइटम की लाइन निकालो और सिर्फ नीचे दिए schema वाला एक JSON array लौटाओ, कोई और टेक्स्ट मत लिखो:\n[{"name":"साइज़/नाम","company":"...","grade":"...","repairing":"...","rate":number,"pcs":number}]\nCompany इनमें से सबसे मिलती-जुलती चुनो: '+DROPDOWNS.company.join(', ')+'\nGrade इनमें से चुनो: '+DROPDOWNS.grade.join(', ')+'\nRepairing इनमें से चुनो: '+DROPDOWNS.repairing.join(', ')+'\nजो साफ न दिखे उसके लिए rate/pcs=0 रखो।';
+      const data = await sample.json(prompt, {images: picked, modelTier:'default', cache:false});
+      if(!Array.isArray(data) || !data.length){ status.textContent = 'कोई आइटम नहीं मिला — फोटो साफ़ खींचकर दोबारा कोशिश करें।'; btn.disabled=false; return; }
+      data.forEach(d=>{
+        items.push({
+          name: String(d.name||''), company: String(d.company||''), grade: String(d.grade||''),
+          repairing: String(d.repairing||''), rate: Number(d.rate||0), pcs: Number(d.pcs||0)
+        });
+      });
+      document.getElementById('itemsTable').innerHTML = itemsTableHTML();
+      bindItemEvents();
+      refreshTotals();
+      status.textContent = '✔ '+data.length+' आइटम जोड़ दिए — कृपया एक बार चेक कर लें।';
+    }catch(e){
+      const map = {
+        not_granted:'आपने Claude को इजाज़त नहीं दी।',
+        images_unavailable:'इस व्यू में फोटो भेजना उपलब्ध नहीं है।',
+        image_rejected:'यह फोटो स्वीकार नहीं हुई (फॉर्मेट/साइज़ चेक करें)।',
+        rate_limited:'बहुत ज़्यादा कोशिशें हो गईं, थोड़ी देर बाद फिर करें।',
+        invalid_json:'जवाब समझ नहीं आया, दोबारा कोशिश करें।',
+        refused:'यह फोटो प्रोसेस नहीं हो सकी।',
+        empty_completion:'कुछ नहीं मिला, दोबारा कोशिश करें।'
+      };
+      status.textContent = map[e.code] || ('गड़बड़ी: '+(e.message||e.code||'unknown'));
+    }
+    btn.disabled = false;
+  };
+}
+
+function bindItemEvents(){
+  document.querySelectorAll('#itemsTable [data-f]').forEach(el=>{
+    const handler = e=>{
+      const i = +e.target.dataset.i, f = e.target.dataset.f;
+      items[i][f] = (f==='rate'||f==='pcs') ? Number(e.target.value||0) : e.target.value;
+      if(f==='rate'||f==='pcs'){ e.target.closest('tr').cells[7].textContent = (items[i].rate*items[i].pcs).toFixed(2); }
+      refreshTotals();
+    };
+    el.addEventListener('input', handler);
+    if(el.dataset.f==='rate') el.addEventListener('change', ()=>{ if(el.value!=='') el.value=Number(el.value).toFixed(2); });
+    el.addEventListener('change', handler);
+  });
+  document.querySelectorAll('#itemsTable [data-del]').forEach(b=>{
+    b.addEventListener('click', e=>{ items.splice(+e.target.dataset.del,1); document.getElementById('itemsTable').innerHTML = itemsTableHTML(); bindItemEvents(); refreshTotals(); });
+  });
+}
+
+function collectForm(){
+  return {
+    id: document.getElementById('qid').value.trim(),
+    date: document.getElementById('qdate').value,
+    partyName: document.getElementById('partyName').value,
+    marka: document.getElementById('marka').value,
+    mobile: document.getElementById('mobile').value,
+    address: document.getElementById('address').value,
+    salesman: document.getElementById('salesman').value,
+    custType: document.getElementById('custType').value,
+    transportName: document.getElementById('transportName').value,
+    transport: Number(document.getElementById('transport').value||0),
+    loading: Number(document.getElementById('loading').value||0),
+    hamali: Number(document.getElementById('hamali').value||0),
+    purana: Number(document.getElementById('purana').value||0),
+    jama: Number(document.getElementById('jama').value||0),
+    discount: Number(document.getElementById('discount').value||0),
+    bilty: document.getElementById('bilty').value,
+    orderStatus: document.getElementById('orderStatus').value,
+    orderSthiti: document.getElementById('orderSthiti').value,
+    malNikalne: document.getElementById('malNikalne').value,
+    qualityChecker: document.getElementById('qualityChecker').value,
+    loadingPerson: document.getElementById('loadingPerson').value,
+    payStatus: document.getElementById('payStatus').value,
+    invoiceStage: document.getElementById('invoiceStage').value,
+    invoiceOwner: document.getElementById('invoiceOwner').value,
+    remarks: document.getElementById('remarks').value,
+    remarksQ: document.getElementById('remarksQ').value,
+    items: items
+  };
+}
+
+function refreshTotals(){
+  const form = collectForm();
+  const t = computeTotals(form);
+  document.getElementById('totalsBox').innerHTML = `
+    <div class="tot">कुल पीस<b>${t.totalPcs}</b></div>
+    <div class="tot">आइटम टोटल<b>₹${t.totalAmt.toFixed(2)}</b></div>
+    <div class="tot">Tyre Cost<b>₹${t.tyreCost}</b></div>
+    <div class="tot">Repairing Cost<b>₹${t.repairCost}</b></div>
+    <div class="tot">सारा टोटल<b>₹${t.saraTotal.toFixed(2)}</b></div>
+    <div class="tot" style="background:var(--accent);color:#fff">टोटल बिल (बैलेंस)<b>₹${t.totalBill.toFixed(2)}</b></div>
+  `;
+}
+
+async function doSave(thenPreview){
+  const form = collectForm();
+  form.partyName = form.partyName.trim();
+  if(!form.partyName){ toast('कृपया Party Name भरें।'); return; }
+  if(!/^\d{10}$/.test(form.mobile)){ toast('मोबाइल नंबर पूरे 10 अंक का होना चाहिए।'); document.getElementById('mobile').focus(); return; }
+  if(!editingId && quotationsCache.some(r=>r.id===form.id)){ form.id = newId(); document.getElementById('qid').value = form.id; }
+  form.custType = custTypeFor(form.mobile, form.id);
+  document.getElementById('custType').value = form.custType;
+  const old = quotationsCache.find(r=>r.id===form.id) || {};
+  const t = computeTotals(form);
+  const record = {...old, ...form, items: items.map(it=>({...it})), totals:t, savedAt:new Date().toISOString()};
+  if(old.totals && Math.abs(old.totals.totalBill - t.totalBill) > 0.001 && paymentOk(old)){
+    if(fullPaid(old)){
+      const got = old.totals.totalBill - laterPaid(old);
+      if(got>0) record.payments = [...(old.payments||[]), {amount:got, date:today()}];
+    }
+    record.payStatus=''; record.recheck=true;
+  }
+  try{
+    await persistRecord(record);
+    updateBadges();
+  }catch(e){
+    toast('सेव नहीं हो पाया: ' + (e.message||e.code||'unknown error')); return;
+  }
+  editingId = form.id;
+  toast(form.id+(paymentOk(record)?' सेव हो गई ✔':' सेव हो गई ✔ — Accounts में भेजी गई'));
+  if(thenPreview) showSlip(record);
+}
+
+function showSlip(rec){
+  const t = rec.totals || computeTotals(rec);
+  const win = document.createElement('div');
+  win.className='card slip';
+  win.innerHTML = `
+    <h2>Naitional Tyre — Quotation</h2>
+    <small>ID: ${esc(rec.id)} &nbsp;|&nbsp; तारीख: ${rec.date}</small>
+    <div class="grid" style="margin-top:10px">
+      <div><b>कस्टमर:</b> ${esc(rec.partyName)}</div>
+      <div><b>मार्का:</b> ${esc(rec.marka)}</div>
+      <div><b>फ़ोन:</b> ${esc(rec.mobile)}</div>
+      <div><b>एड्रेस:</b> ${esc(rec.address)}</div>
+    </div>
+    <table>
+      <tr><th>आइटम</th><th>Company</th><th>Grade</th><th>Repairing</th><th>रेट</th><th>पीस</th><th>टोटल</th></tr>
+      ${rec.items.map(it=>`<tr><td>${esc(it.name)}</td><td>${esc(it.company)}</td><td>${esc(it.grade)}</td><td>${esc(it.repairing)}</td><td>${Number(it.rate||0).toFixed(2)}</td><td>${it.pcs}</td><td>${(it.rate*it.pcs).toFixed(2)}</td></tr>`).join('')}
+    </table>
+    <div class="grid" style="margin-top:10px">
+      <div>कुल पीस: <b>${t.totalPcs}</b></div>
+      <div>Tyre Cost: <b>₹${t.tyreCost}</b></div>
+      <div>Repairing Cost: <b>₹${t.repairCost}</b></div>
+      <div>लोडिंग/हम्माली/पुराना बिल: <b>₹${(t.loading+t.hamali+t.purana).toFixed(2)}</b></div>
+      <div>जमा: <b>₹${t.jama}</b></div>
+      <div>डिस्काउंट: <b>₹${t.discount}</b></div>
+      <div style="font-size:1.1rem"><b>टोटल बिल: ₹${t.totalBill.toFixed(2)}</b></div>
+    </div>
+    <div class="foot">ट्रांसपोर्ट से माल उठाने से पहले माल की सारी क्वांटिटी चेक कर लेवें, आपका माल कम न हो, उसके बाद ही ट्रांसपोर्ट को रिसीविंग दें। धन्यवाद।
+न्याय क्षेत्र लसूड़िया मोरी, देवास नाका, इंदौर, मध्यप्रदेश ही रहेगा।
+यह आर्डर केवल 7 दिन तक ही मान्य रहेगा, इसके बाद माल उठाने पर माल होल्डिंग का किराया लगाया जायेगा।
+No replacement, No Refund of any amount.</div>
+    <div class="row-actions no-print"><button class="btn" onclick="window.print()">प्रिंट करें</button><button class="btn ghost" onclick="this.closest('.slip').remove()">बंद करें</button></div>
+  `;
+  document.getElementById('viewNew').prepend(win);
+  win.scrollIntoView({behavior:'smooth'});
+}
+
+let toastTimer;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.style.display='block';
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display='none',3500);
+}
+/* मिटाने के लिए दो बार क्लिक */
+function confirmClick(btn, fn){
+  if(btn.dataset.armed){ fn(); return; }
+  btn.dataset.armed='1'; const t=btn.textContent; btn.textContent='पक्का? फिर दबाएं';
+  setTimeout(()=>{ delete btn.dataset.armed; btn.textContent=t; },3000);
+}
+function normMobile(m){ let d=String(m||'').replace(/\D/g,''); return d.length>10 ? d.slice(-10) : d; }
+function partyKey(r){ const m=normMobile(r.mobile); return m.length===10 ? m : 'n:'+String(r.partyName||'').trim().toLowerCase(); }
+function money(n){ return '₹'+Number(n||0).toFixed(2); }
+function counted(r){ return r.orderStatus!=='cancle' && r.orderStatus!=='NOT CONFIRM' && r.invoiceStage!=='Cancel'; }
+function fullPaid(r){ return String(r.payStatus||'').startsWith('A-'); }
+function totalsOf(r){ return r.totals || computeTotals(r); }
+function laterPaid(r){ return (r.payments||[]).reduce((a,p)=>a+Number(p.amount||0),0); }
+function billBalance(r){ return fullPaid(r) ? 0 : totalsOf(r).totalBill - laterPaid(r); }
+function byAge(a,b){ return String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id),undefined,{numeric:true}); }
+
+/* पार्टी का हिसाब: बाद के बिल में लिखा "पुराना बिल" दोबारा नहीं गिना जाता */
+function ledger(list){
+  let balance=0, sales=0, pcs=0, first=true;
+  list.filter(counted).sort(byAge).forEach(r=>{
+    const t=totalsOf(r), carried=first?0:t.purana;
+    sales += t.totalBill + t.jama - t.purana;
+    pcs += t.totalPcs;
+    const own = t.totalBill - carried - laterPaid(r);
+    if(!fullPaid(r)) balance += own;
+    else if(t.purana>0) balance = 0;
+    first=false;
+  });
+  return {balance:Math.round(balance*100)/100, sales, pcs};
+}
+function parties(){
+  const map=new Map();
+  quotationsCache.slice().sort(byAge).forEach(r=>{
+    const k=partyKey(r);
+    if(!map.has(k)) map.set(k,{key:k,list:[]});
+    map.get(k).list.push(r);
+  });
+  return [...map.values()].map(p=>({...p, last:p.list[p.list.length-1], ...ledger(p.list)}));
+}
+function balText(b){ return b>0 ? `<span class="due">बाकी ${money(b)}</span>` : b<0 ? `<span class="ok">Advance ${money(-b)}</span>` : '<span class="ok">कोई बाकी नहीं</span>'; }
+
+/* ---- मोबाइल: सिर्फ़ 10 अंक + पुरानी पार्टी auto-fill ---- */
+const AUTO=['partyName','marka','address','salesman','transportName'];
+/* इसी नंबर की पहले की कोई कोटेशन हो तो Repeat, वरना New */
+function custTypeFor(mobile,id){
+  if(!/^\d{10}$/.test(mobile)) return '';
+  const no=x=>Number(String(x).replace(/\D/g,''));
+  return quotationsCache.some(r=>partyKey(r)===mobile && no(r.id)<no(id)) ? 'Repeat' : 'New';
+}
+let autoFilled={};
+function setupMobile(){
+  const el=document.getElementById('mobile'), msg=document.getElementById('mobileMsg');
+  let prev=el.value; autoFilled={};
+  function check(fill){
+    let d=el.value.replace(/\D/g,'');
+    if(d.length===12 && d.startsWith('91')) d=d.slice(2);
+    if(d.length===11 && d.startsWith('0')) d=d.slice(1);
+    let warn='';
+    if(d.length>10){ d=prev; warn='10 अंक से ज़्यादा नहीं लिख सकते'; }
+    el.value=d; prev=d;
+    msg.textContent = warn || (d && d.length<10 ? `${d.length}/10 अंक — पूरे 10 अंक चाहिए` : '');
+    partyInfo(d, fill);
+  }
+  el.addEventListener('input', ()=>check(true));
+  if(el.value.length===10) partyInfo(el.value,false);
+}
+function partyInfo(mobile, fill){
+  const note=document.getElementById('partyNote');
+  const curId=document.getElementById('qid').value;
+  document.getElementById('custType').value=custTypeFor(mobile,curId);
+  const p=mobile.length===10 ? parties().find(x=>x.key===mobile) : null;
+  const others=p ? p.list.filter(r=>r.id!==curId) : [];
+  if(fill && !editingId){
+    /* नंबर बदला तो पिछली auto-fill हटाएं */
+    Object.keys(autoFilled).forEach(id=>{ const e=document.getElementById(id); if(e.value===autoFilled[id]) e.value=''; });
+    autoFilled={};
+    if(others.length){
+      AUTO.forEach(id=>{
+        const src=[...others].reverse().find(r=>r[id]);
+        if(src){ const e=document.getElementById(id); e.value=src[id]; autoFilled[id]=e.value; }
+      });
+    }
+  }
+  const pur=document.getElementById('purana');
+  if(!editingId){
+    if(others.length){ const b=ledger(others).balance; pur.value=b>0?b:''; pur.readOnly=true; pur.dataset.auto='1'; }
+    else if(pur.dataset.auto){ pur.value=''; pur.readOnly=false; delete pur.dataset.auto; }
+    refreshTotals();
+  }
+  if(!others.length){ note.innerHTML=''; return; }
+  const l=ledger(others), name=others[others.length-1].partyName;
+  note.innerHTML=`<div class="note">✔ पुरानी पार्टी: <b>${esc(name)}</b> — ${others.length} कोटेशन — ${balText(l.balance)}<br>
+    <button class="btn ghost mini" id="seeParty">पूरा हिसाब देखें</button></div>`;
+  document.getElementById('seeParty').onclick=()=>{ selParty=mobile; switchTab('dash'); };
+  const add=document.getElementById('addOld');
+  if(add) add.onclick=()=>{ document.getElementById('purana').value=l.balance; refreshTotals(); toast('पुराना बिल: '+money(l.balance)); };
+}
+
+/* ---- पार्टी डैशबोर्ड ---- */
+let selParty=null, openBill=null, payBill=null, editParty=false, dashSearch='';
+function newForParty(mobile){
+  editingId=null; items=[blankItem()]; switchTab('new'); renderNew();
+  if(mobile){ const m=document.getElementById('mobile'); m.value=mobile; m.dispatchEvent(new Event('input')); }
+}
+function renderDash(){
+  const view=document.getElementById('viewDash');
+  const all=parties().sort((a,b)=>byAge(b.last,a.last));
+  if(!all.length){ view.innerHTML='<div class="card empty">अभी कोई पार्टी नहीं है — "+ Add Sale" से पहली कोटेशन बनाएं।</div>'; return; }
+  if(!all.some(p=>p.key===selParty)) selParty=all[0].key;
+  const due=all.reduce((a,p)=>a+Math.max(0,p.balance),0);
+  view.innerHTML=`
+  <div class="dash">
+    <div class="card">
+      <button class="addbtn" id="dashNew">+ Add Party</button>
+      <input type="search" id="partySearch" placeholder="🔍 नाम / मोबाइल" value="${esc(dashSearch)}" style="max-width:none">
+      <div class="phead"><span>PARTY</span><span>बाकी</span></div>
+      <div class="plist" id="partyList"></div>
+      <div class="phead"><span>कुल ${all.length} पार्टी</span><span class="due">${money(due)}</span></div>
+    </div>
+    <div id="partyPane" style="min-width:0"></div>
+  </div>`;
+  const drawList=()=>{
+    const s=dashSearch.toLowerCase();
+    document.getElementById('partyList').innerHTML=all.filter(p=>(p.last.partyName+' '+p.last.mobile).toLowerCase().includes(s)).map(p=>`
+      <div class="prow ${p.key===selParty?'active':''}" data-party="${esc(p.key)}">
+        <div>${esc(p.last.partyName)}<small>${esc(p.last.mobile)||'मोबाइल नहीं'}</small></div>
+        <div class="${p.balance>0?'due':'ok'}">${money(p.balance)}</div>
+      </div>`).join('') || '<div class="empty">कोई पार्टी नहीं मिली</div>';
+    document.querySelectorAll('[data-party]').forEach(el=>el.onclick=()=>{ selParty=el.dataset.party; openBill=payBill=null; editParty=false; renderDash(); });
+  };
+  drawList();
+  document.getElementById('partySearch').oninput=e=>{ dashSearch=e.target.value; drawList(); };
+  document.getElementById('dashNew').onclick=()=>newForParty('');
+  drawParty(all.find(p=>p.key===selParty));
+}
+
+/* ---- Items ---- */
+let selItem=null, itemSearch='';
+function renderItems(){
+  const view=document.getElementById('viewItems'), map=new Map();
+  quotationsCache.filter(counted).sort(byAge).forEach(r=>r.items.forEach(it=>{
+    const k=String(it.name||'').trim().toLowerCase(); if(!k) return;
+    if(!map.has(k)) map.set(k,{key:k,name:it.name.trim(),qty:0,value:0,rate:0,lines:[]});
+    const m=map.get(k); m.qty+=it.pcs; m.value+=it.pcs*it.rate; m.rate=it.rate; m.lines.push({r,it});
+  }));
+  const all=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(!all.length){ view.innerHTML='<div class="card empty">अभी कोई आइटम नहीं है।</div>'; return; }
+  if(!map.has(selItem)) selItem=all[0].key;
+  const m=map.get(selItem);
+  view.innerHTML=`
+  <div class="dash">
+    <div class="card">
+      <button class="addbtn" id="itemNew">+ Add Sale</button>
+      <input type="search" id="itemSearch" placeholder="🔍 आइटम खोजें" value="${esc(itemSearch)}" style="max-width:none">
+      <div class="phead"><span>ITEM</span><span>बिके पीस</span></div>
+      <div class="plist" id="itemList"></div>
+    </div>
+    <div id="itemPane" style="min-width:0">
+      <div class="card"><b>${esc(m.name)}</b>
+        <div class="hrow"><div>आखिरी रेट: <span class="ok">${money(m.rate)}</span></div><div>बिके पीस: <b>${m.qty}</b> &nbsp; कीमत: <span class="ok">${money(m.value)}</span></div></div></div>
+      <div class="card"><div class="thead">Transactions</div><div class="tblwrap"><table>
+        <tr><th>Type</th><th>Invoice/Ref</th><th>Name</th><th>Date</th><th>Quantity</th><th>Price/Unit</th><th>Status</th><th></th></tr>
+        ${m.lines.slice().reverse().map(({r,it})=>`<tr><td>Sale</td><td>${esc(r.id)}</td><td>${esc(r.partyName)}</td><td>${esc(r.date)}</td><td>${it.pcs}</td><td>${money(it.rate)}</td><td>${billBalance(r)<=0?'Paid':'Unpaid'}</td><td><button class="btn ghost mini" data-iedit="${esc(r.id)}">✏️ Edit</button></td></tr>`).join('')}
+      </table></div></div>
+    </div>
+  </div>`;
+  const drawList=()=>{
+    document.getElementById('itemList').innerHTML=all.filter(x=>x.key.includes(itemSearch.toLowerCase())).map(x=>`
+      <div class="prow ${x.key===selItem?'active':''}" data-item="${esc(x.key)}"><div>${esc(x.name)}</div><div class="ok">${x.qty}</div></div>`).join('') || '<div class="empty">कोई आइटम नहीं मिला</div>';
+    view.querySelectorAll('[data-item]').forEach(el=>el.onclick=()=>{ selItem=el.dataset.item; renderItems(); });
+  };
+  drawList();
+  document.getElementById('itemSearch').oninput=e=>{ itemSearch=e.target.value; drawList(); };
+  document.getElementById('itemNew').onclick=()=>newForParty('');
+  view.querySelectorAll('[data-iedit]').forEach(b=>b.onclick=()=>openQuotation(b.dataset.iedit));
+}
+
+function billDetail(r){
+  const t=totalsOf(r), pays=r.payments||[];
+  const rows=pays.map((p,i)=>`<tr><td>${esc(p.date)}</td><td>${money(p.amount)}</td><td>${esc(p.mode)||'--'}${p.bank?' — '+esc(p.bank):''}</td><td>${esc(p.ref)||'--'}</td><td>${esc(p.account)||'--'}</td><td><button class="btn ghost mini" data-unpay="${esc(r.id)}" data-n="${i}">हटाएं</button></td></tr>`).join('');
+  const adv=t.jama?`<tr><td>${esc(r.date)}</td><td>${money(t.jama)}</td><td>जमा (Advance)</td><td>--</td><td>--</td><td></td></tr>`:'';
+  return `<b>Payment कैसे मिला</b>
+    <table style="margin:6px 0 12px"><tr><th>तारीख</th><th>रकम</th><th>Mode</th><th>UTR / Transaction Id / किसको दिया</th><th>Account</th><th></th></tr>
+    ${adv+rows||'<tr><td colspan="6">अभी कोई payment entry नहीं</td></tr>'}</table>
+    <b>आइटम Detail</b>
+    <table style="margin-top:6px"><tr><th>आइटम</th><th>Company</th><th>Grade</th><th>Repairing</th><th>रेट</th><th>पीस</th><th>टोटल</th></tr>
+    ${r.items.map(it=>`<tr><td>${esc(it.name)}</td><td>${esc(it.company)}</td><td>${esc(it.grade)}</td><td>${esc(it.repairing)}</td><td>${money(it.rate)}</td><td>${it.pcs}</td><td>${money(it.rate*it.pcs)}</td></tr>`).join('')}</table>`;
+}
+function drawParty(p){
+  const pane=document.getElementById('partyPane'), r0=p.last;
+  const list=p.list.slice().reverse();
+  const lines=list.filter(counted).flatMap(r=>r.items.map(it=>({r,it})));
+  const field=(id,label,v)=>`<div><label>${label}</label><input id="${id}" value="${esc(v)}"></div>`;
+  pane.innerHTML=`
+  <div class="card">
+    <div class="hrow"><b style="font-size:1.05rem">${esc(r0.partyName)}</b>
+      <div><button class="btn ghost" id="editParty">✏️ पार्टी Edit</button> <button class="bluebtn" id="partyNew">+ Add Sale</button></div></div>
+    <div class="hrow">
+      <div>PHONE: ${esc(r0.mobile)||'--'}<br>मार्का: ${esc(r0.marka)||'--'}<br>ADDRESS: ${esc(r0.address)||'--'}</div>
+      <div style="text-align:right">Payment: ${balText(p.balance)}<br>कुल खरीद: <span class="ok">${money(p.sales)}</span><br>कोटेशन: ${p.list.length} &nbsp; पीस: ${p.pcs}</div>
+    </div>
+    ${editParty?`<div class="note"><div class="grid">${field('epName','Party Name',r0.partyName)}${field('epMobile','Mobile (10 अंक)',r0.mobile)}${field('epMarka','Marka',r0.marka)}${field('epAddress','एड्रेस',r0.address)}</div>
+      <div class="row-actions"><button class="btn" id="epSave">सेव करें</button><button class="btn ghost" id="epCancel">रद्द</button></div></div>`:''}
+  </div>
+  <div class="card">
+    <div class="thead">Transactions <input type="search" id="txnSearch" placeholder="🔍 ID / तारीख / status"></div>
+    <div class="tblwrap"><table>
+      <tr><th></th><th>Type</th><th>Invoice/Ref</th><th>Date</th><th>Qty</th><th>Total</th><th>मिला</th><th>बाकी</th><th>Status</th><th></th></tr>
+      ${list.map(r=>{
+        const t=totalsOf(r), bal=billBalance(r), got=t.jama+laterPaid(r)+(fullPaid(r)?Math.max(0,t.totalBill-laterPaid(r)):0);
+        const moved=counted(r) && !fullPaid(r) && p.list.some(x=>counted(x) && byAge(x,r)>0 && totalsOf(x).purana>0);
+        const tag=!counted(r)?'<span class="tag cancel">हिसाब में नहीं</span>':moved?'<span class="tag delivered">अगले बिल में जुड़ा</span>':bal<=0?'<span class="tag paid">Paid</span>':got>0?'<span class="tag pending">Partial</span>':'<span class="tag cancel">Due</span>';
+        return `<tr class="txn"><td><span class="dot" style="background:${bal>0&&!moved?'#e0334c':'#4cd68a'}"></span></td><td>Sale</td><td>${esc(r.id)}</td><td>${esc(r.date)}</td><td>${t.totalPcs}</td><td>${money(t.totalBill+t.jama)}${t.purana?`<br><small>पुराना ${money(t.purana)} शामिल</small>`:''}</td><td>${money(got)}</td><td>${counted(r)&&!moved?money(bal):'--'}</td><td>${tag}</td>
+          <td><button class="btn ghost mini" data-edit="${esc(r.id)}">✏️ Edit</button><details class="more"><summary>⋮</summary><button class="btn ghost mini" data-open="${esc(r.id)}">देखें</button>${counted(r)&&!moved&&bal>0?`<button class="btn mini" data-pay="${esc(r.id)}">+ पैसा मिला</button>`:''}<button class="btn danger mini" data-rm="${esc(r.id)}">मिटाएं</button></details></td></tr>
+        ${payBill===r.id?`<tr><td colspan="10" class="detail">रकम ₹ <input id="payAmt" type="number" min="1" style="width:110px"> तारीख <input id="payDate" type="date" value="${new Date().toLocaleDateString('en-CA')}" style="width:150px"> <button class="btn mini" id="paySave">सेव करें</button></td></tr>`:''}
+        ${openBill===r.id?`<tr><td colspan="10" class="detail">${billDetail(r)}</td></tr>`:''}`;
+      }).join('')}
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="thead">खरीदे गए आइटम</div>
+    <div class="tblwrap"><table>
+      <tr><th>तारीख</th><th>ID</th><th>आइटम</th><th>Company</th><th>Grade</th><th>पीस</th><th>रेट</th><th>टोटल</th></tr>
+      ${lines.map(({r,it})=>`<tr><td>${esc(r.date)}</td><td>${esc(r.id)}</td><td>${esc(it.name)}</td><td>${esc(it.company)}</td><td>${esc(it.grade)}</td><td>${it.pcs}</td><td>${money(it.rate)}</td><td>${money(it.rate*it.pcs)}</td></tr>`).join('') || '<tr><td colspan="8">कोई आइटम नहीं</td></tr>'}
+    </table></div>
+  </div>`;
+  document.getElementById('txnSearch').oninput=e=>{
+    const s=e.target.value.toLowerCase();
+    pane.querySelectorAll('tr.txn').forEach(tr=>tr.style.display=tr.textContent.toLowerCase().includes(s)?'':'none');
+  };
+  const find=id=>quotationsCache.find(r=>r.id===id);
+  const store=async rec=>{ try{ await persistRecord(rec); return true; }catch(e){ toast('सेव नहीं हो पाया: '+(e.message||e.code)); return false; } };
+  const on=(sel,fn)=>pane.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+  on('[data-open]',b=>{ openBill=openBill===b.dataset.open?null:b.dataset.open; renderDash(); });
+  on('[data-edit]',b=>openQuotation(b.dataset.edit));
+  on('[data-pay]',b=>openPay(b.dataset.pay));
+  on('[data-rm]',b=>confirmClick(b,async()=>{ await removeRecord(b.dataset.rm); renderDash(); }));
+  on('#paySave',async()=>{
+    const rec=find(payBill), amount=Number(document.getElementById('payAmt').value);
+    if(!(amount>0) || amount>billBalance(rec)+0.001){ toast('रकम 1 से '+money(billBalance(rec))+' के बीच लिखें'); return; }
+    const next={...rec, payments:[...(rec.payments||[]), {amount, date:document.getElementById('payDate').value}]};
+    next.payStatus = totalsOf(next).totalBill-laterPaid(next)<=0.001 ? 'A- Full payment received' : 'B- Partial payment done';
+    if(await store(next)){ payBill=null; toast('भुगतान सेव हो गया ✔'); renderDash(); }
+  });
+  on('[data-unpay]',async b=>confirmClick(b,async()=>{
+    const rec=find(b.dataset.unpay), payments=rec.payments.filter((_,i)=>i!==+b.dataset.n);
+    const next={...rec, payments, payStatus: payments.length?'B- Partial payment done':'C- Payment DUE/PENDING'};
+    if(await store(next)) renderDash();
+  }));
+  on('#partyNew',()=>newForParty(normMobile(r0.mobile)));
+  on('#editParty',()=>{ editParty=!editParty; renderDash(); });
+  on('#epCancel',()=>{ editParty=false; renderDash(); });
+  on('#epSave',async()=>{
+    const v=id=>document.getElementById(id).value.trim();
+    const partyName=v('epName'), mobile=v('epMobile');
+    if(!partyName){ toast('Party Name भरें'); return; }
+    if(!/^\d{10}$/.test(mobile)){ toast('मोबाइल नंबर पूरे 10 अंक का होना चाहिए।'); return; }
+    if(mobile!==p.key && quotationsCache.some(r=>partyKey(r)===mobile)){ toast('यह मोबाइल नंबर दूसरी पार्टी का है'); return; }
+    const data={partyName, mobile, marka:v('epMarka'), address:v('epAddress')};
+    for(const r of p.list.slice()){ if(!await store({...r, ...data})) return; }
+    selParty=mobile; editParty=false; toast('पार्टी update हो गई ✔'); renderDash();
+  });
+}
+
+/* ---- pipeline: Sale → Accounts → Dispatch → Closed ---- */
+function today(){ return new Date().toLocaleDateString('en-CA'); }
+function paymentOk(r){ return !r.recheck && /^[ABD]-/.test(r.payStatus||''); }
+function isClosed(r){ return String(r.orderSthiti||'').startsWith('M-'); }
+function carried(r){ return quotationsCache.some(x=>x.id!==r.id && partyKey(x)===partyKey(r) && counted(x) && byAge(x,r)>0 && totalsOf(x).purana>0); }
+function inAccounts(r){ return counted(r) && billBalance(r)>0.001 && !carried(r); }
+function inDispatch(r){ return counted(r); }
+function deadlineOf(r){ return (r.packerExtra&&r.packerExtra.deadline)||''; }
+const STAGES=[
+  ['new','शुरू करना है',/^($|A-|B-)/],
+  ['factory','Factory / Transport Nagar',/^(C-|CHANCHAL|chanchal)/],
+  ['work','Processing / QC',/^(D\.|E\.)/],
+  ['pack','Packing / Ready',/^(F\.|G\.)/],
+  ['ship','Dispatch / Transport',/^(H\.|I-|J-|K\.)/],
+  ['part','Partial Delivery',/^L\./],
+  ['done','Closed',/^M-/]
+];
+function stageOf(r){ const s=r.orderSthiti||''; return (STAGES.find(x=>x[2].test(s))||STAGES[0])[0]; }
+function updateBadges(){
+  const set=(id,label,n)=>document.getElementById(id).innerHTML=label+(n?`<span class="badge">${n}</span>`:'');
+  set('tabAcc','💰 Accounts',quotationsCache.filter(inAccounts).length);
+  set('tabDisp','🚚 Dispatch',quotationsCache.filter(r=>inDispatch(r)&&!isClosed(r)).length);
+}
+async function saveRec(rec){
+  try{ await persistRecord(rec); updateBadges(); return true; }
+  catch(e){ toast('सेव नहीं हो पाया: '+(e.message||e.code)); return false; }
+}
+
+let accName='';
+function withStatus(rec,payments){
+  const n={...rec,payments};
+  const left=totalsOf(n).totalBill-laterPaid(n);
+  n.payStatus = left<=0.001 ? 'A- Full payment received' : payments.length||totalsOf(n).jama>0 ? 'B- Partial payment done' : 'C- Payment DUE/PENDING';
+  return n;
+}
+function openPay(id){
+  const rec=quotationsCache.find(r=>r.id===id);
+  let d=document.getElementById('payDlg');
+  if(!d){ d=document.createElement('dialog'); d.id='payDlg'; d.style.width='min(380px,94vw)'; document.body.appendChild(d); }
+  const o=a=>a.map(v=>`<option>${esc(v)}</option>`).join('');
+  d.innerHTML=`<b>${esc(rec.partyName)} (${esc(id)})</b><br>बाकी: ${money(billBalance(rec))}
+    ${(rec.payments||[]).map((p,i)=>`<div>${money(p.amount)} ${esc(p.mode||'')} ${esc(p.bank||'')} ${esc(p.ref||'')} <button class="btn danger mini" data-x="${i}">हटाएं</button></div>`).join('')}
+    <label>Account Name</label><select id="pdAcc">${o(DROPDOWNS.invoiceOwner)}</select>
+    <label>Payment Mode</label><select id="pdMode">${o(['UPI','CASH','Account'])}</select>
+    <div id="pdExtra"></div>
+    <label>Amount कितना आया</label><input id="pdAmt" type="number" min="1">
+    <div class="row-actions"><button class="btn" id="pdSave">Add Payment</button><button class="btn ghost" id="pdClose">बंद करें</button></div>`;
+  const mode=d.querySelector('#pdMode'), extra=d.querySelector('#pdExtra');
+  mode.onchange=()=>{ extra.innerHTML=mode.value==='CASH' ? `<label>Payment किसको दिया?</label><input id="pdRef" placeholder="नाम लिखें">`
+    : (mode.value==='Account' ? `<label>Account Bank</label><select id="pdBank"><option value="">-- चुनें --</option>${o(DROPDOWNS.accountBank)}</select>` : '')
+      + `<label>${mode.value==='UPI'?'UTR No.':'Transaction Id'}</label><input id="pdRef">`; };
+  mode.onchange();
+  const store=async n=>{ if(await saveRec(n)){ d.close(); if(currentTab==='acc') renderAcc(); else renderDash(); } };
+  d.querySelector('#pdClose').onclick=()=>d.close();
+  d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>confirmClick(b,()=>store(withStatus(rec,rec.payments.filter((_,i)=>i!==+b.dataset.x)))));
+  d.querySelector('#pdSave').onclick=()=>{
+    const amount=Number(d.querySelector('#pdAmt').value), ref=d.querySelector('#pdRef').value.trim();
+    const bank=d.querySelector('#pdBank')?.value||'';
+    if(mode.value==='Account' && !bank){ alert('Account Bank चुनें'); return; }
+    if(!ref){ alert(mode.value==='CASH'?'Payment किसको दिया, नाम लिखें':mode.value==='UPI'?'UTR No. भरें':'Transaction Id भरें'); return; }
+    if(!(amount>0) || amount>billBalance(rec)+0.001){ alert('रकम 1 से '+money(billBalance(rec))+' के बीच लिखें'); return; }
+    store(withStatus(rec,[...(rec.payments||[]),{amount,date:today(),mode:mode.value,ref,bank,account:d.querySelector('#pdAcc').value}]));
+  };
+  d.showModal();
+}
+function renderAcc(){
+  const view=document.getElementById('viewAcc');
+  const list=quotationsCache.filter(inAccounts).sort(byAge);
+  view.innerHTML=`<div class="card"><div class="thead">Payment Confirmation Dashboard (${list.length})</div></div>
+  ${list.map(r=>{ const t=totalsOf(r); return `<div class="card">
+    <div class="hrow"><div><b>${esc(r.id)}</b> — ${esc(r.partyName)} (${esc(r.mobile)})<br>${esc(r.date)}</div>
+      <div style="text-align:right;border:1px solid var(--line);border-radius:6px;padding:6px 10px"><button class="btn ghost mini" data-pay="${esc(r.id)}" aria-label="Payment entry">⋮</button><br>${esc(r.payStatus||'C- Payment DUE/PENDING')}</div></div>
+    <div>Total Payment: <b>${money(t.totalBill+t.jama)}</b><br>Payment Received: ${money(t.jama+laterPaid(r))}<br>Balance: <span class="due">${money(billBalance(r))}</span></div>
+    <div class="grid">${[['invoiceStage','Invoicing Stage',DROPDOWNS.invoiceStage],['invoiceOwner','Invoicing Owner',DROPDOWNS.invoiceOwner]].map(([k,l,a])=>`<div><label>${l}</label><select data-k="${k}" data-r="${esc(r.id)}"><option value="">--</option>${opts(a,r[k])}</select></div>`).join('')}</div>
+    <div class="row-actions"><button class="bluebtn" data-pay="${esc(r.id)}">Add Payment / Change</button><button class="btn ghost" data-ed="${esc(r.id)}">✏️ Edit</button></div></div>`; }).join('') || '<div class="card empty">कोई payment बाकी नहीं</div>'}`;
+  view.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>openPay(b.dataset.pay));
+  view.querySelectorAll('select[data-k]').forEach(e=>e.onchange=async()=>{ const rec=quotationsCache.find(r=>r.id===e.dataset.r); if(await saveRec({...rec,[e.dataset.k]:e.value})) renderAcc(); });
+  view.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>openQuotation(b.dataset.ed));
+}
+
+let dispFilter='open';
+function renderDisp(){
+  const view=document.getElementById('viewDisp');
+  const all=quotationsCache.filter(inDispatch).sort(byAge);
+  const match=(r,k)=>k==='open'?stageOf(r)!=='done':stageOf(r)===k;
+  const chips=[['open','सभी चालू'],...STAGES];
+  view.innerHTML=`<div class="flow">${chips.map(([k,l])=>`<button class="chip ${k===dispFilter?'on':''}" data-k="${k}">${l} (${all.filter(r=>match(r,k)).length})</button>`).join('')}</div>
+  ${all.filter(r=>match(r,dispFilter)).map(r=>{ const d=deadlineOf(r), late=d && d<today() && !isClosed(r); return `<div class="card" data-id="${esc(r.id)}">
+    <div class="hrow"><div><b>${esc(r.id)}</b> — ${esc(r.partyName)} (${esc(r.mobile)})<br>${r.items.map(i=>`${esc(i.name)} × ${i.pcs}`).join(', ')}<br>Transport: ${esc(r.transportName)||'--'} · मार्का: ${esc(r.marka)||'--'}</div>
+      <div style="text-align:right"><span class="tag paid">${esc(r.payStatus)}</span><br>${r.accounts?'Confirm: '+esc(r.accounts.by):''}${d?`<br><span class="${late?'due':''}">Deadline: ${esc(d)}${late?' (लेट)':''}</span>`:''}</div></div>
+    <div class="job">
+      <div><label>Order ki Sthiti</label><select class="d-stage"><option value="">--</option>${opts(DROPDOWNS.orderKiSthiti,r.orderSthiti)}</select></div>
+      <div><label>Bilty No</label><input class="d-bilty" value="${esc(r.bilty)}"></div>
+      <div><label>Deadline</label><input class="d-dead" type="date" value="${esc(d)}"></div>
+      <div><button class="bluebtn d-ok">सेव करें</button> <button class="btn ghost d-pack">📦 Slip</button></div>
+    </div></div>`; }).join('') || '<div class="card empty">इस category में कोई ऑर्डर नहीं</div>'}`;
+  view.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ dispFilter=b.dataset.k; renderDisp(); });
+  view.querySelectorAll('[data-id]').forEach(card=>{
+    const q=c=>card.querySelector(c), rec=quotationsCache.find(r=>r.id===card.dataset.id);
+    q('.d-ok').onclick=async()=>{
+      const next={...rec, orderSthiti:q('.d-stage').value, bilty:q('.d-bilty').value,
+        packerExtra:{...loadPackerExtra(rec), deadline:q('.d-dead').value}};
+      if(await saveRec(next)){ toast(rec.id+' update हो गई ✔'); renderDisp(); }
+    };
+    q('.d-pack').onclick=()=>{ switchTab('packer'); document.getElementById('estInput').value=rec.id; drawPacker(rec.id); };
+  });
+}
+
+/* ---- रोज़ का reminder ---- */
+function pendingText(){
+  const acc=quotationsCache.filter(inAccounts), disp=quotationsCache.filter(r=>inDispatch(r)&&!isClosed(r));
+  return {acc,disp,late:disp.filter(r=>deadlineOf(r) && deadlineOf(r)<today())};
+}
+function showReminder(){
+  const {acc,disp,late}=pendingText(), box=document.getElementById('remind');
+  const rows=a=>a.slice(0,8).map(r=>`<div>• ${esc(r.id)} — ${esc(r.partyName)} — ${money(totalsOf(r).totalBill)}</div>`).join('')+(a.length>8?`<div>…और ${a.length-8}</div>`:'');
+  box.innerHTML=`<div class="card">
+    <div class="thead">🔔 आज का Reminder</div>
+    <p><b>Dispatch बाकी (payment confirm): ${disp.length}</b></p>${rows(disp)}
+    ${late.length?`<p class="due">Deadline निकल गई: ${late.map(r=>esc(r.id)).join(', ')}</p>`:''}
+    <p><b>Accounts confirmation बाकी: ${acc.length}</b></p>${rows(acc)}
+    <div class="row-actions"><button class="bluebtn" id="rmDisp">Dispatch खोलें</button><button class="btn secondary" id="rmAcc">Accounts खोलें</button><button class="btn ghost" id="rmClose">बंद करें</button></div>
+    <div class="note">📱 <b>Phone पर रोज़ की घंटी:</b> समय चुनें, फिर calendar file phone में खोलकर "Add" करें।
+      <div class="row-actions"><input type="time" id="rmTime" value="10:00" style="width:130px"><button class="btn" id="rmIcs">📅 Calendar reminder</button>
+      <button class="btn ghost" id="rmNotify">Browser notification चालू करें</button></div></div>
+  </div>`;
+  box.style.display='flex';
+  const close=()=>box.style.display='none';
+  document.getElementById('rmClose').onclick=close;
+  document.getElementById('rmDisp').onclick=()=>{ close(); switchTab('disp'); };
+  document.getElementById('rmAcc').onclick=()=>{ close(); switchTab('acc'); };
+  document.getElementById('rmIcs').onclick=()=>downloadIcs(document.getElementById('rmTime').value||'10:00');
+  document.getElementById('rmNotify').onclick=async()=>{
+    try{
+      if(await Notification.requestPermission()!=='granted'){ toast('Notification की इजाज़त नहीं मिली'); return; }
+      notify(); toast('Notification चालू ✔ (app खुली रहने पर)');
+    }catch(e){ toast('इस browser में notification नहीं चलता — Calendar reminder लगाएं'); }
+  };
+}
+function notify(){
+  try{
+    if(window.Notification && Notification.permission==='granted'){
+      const {acc,disp}=pendingText();
+      new Notification('Naitional Tyre — आज का काम',{body:`Dispatch बाकी: ${disp.length} | Accounts बाकी: ${acc.length}`});
+    }
+  }catch(e){}
+}
+function downloadIcs(time){
+  const stamp=today().replace(/-/g,''), t=time.replace(':','')+'00';
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Quotation Manager//HI','BEGIN:VEVENT','UID:dispatch-reminder@quotation-manager',
+    'DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d{3}/g,''),'DTSTART:'+stamp+'T'+t,'DURATION:PT15M','RRULE:FREQ=DAILY',
+    'SUMMARY:Dispatch aur Accounts pending check karo','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Dispatch pending check karo','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); a.download='daily-reminder.ics'; a.click();
+}
+/* दिन में एक बार अपने आप */
+function dailyCheck(){
+  const {acc,disp}=pendingText(); if(!acc.length && !disp.length) return;
+  let last=''; try{ last=localStorage.getItem('reminder_day'); }catch(e){}
+  if(last===today()) return;
+  try{ localStorage.setItem('reminder_day',today()); }catch(e){}
+  showReminder(); notify();
+}
+
+/* ---- Data: backup, restore, SQL export ---- */
+const SQL_SCHEMA=`-- Quotation app database (MySQL / MariaDB / SQLite)
+CREATE TABLE IF NOT EXISTS parties (
+  party_key VARCHAR(191) PRIMARY KEY,   -- 10 digit mobile
+  name VARCHAR(191) NOT NULL,
+  mobile VARCHAR(20),
+  marka VARCHAR(100),
+  address TEXT
+);
+CREATE TABLE IF NOT EXISTS quotations (
+  id VARCHAR(30) PRIMARY KEY,
+  party_key VARCHAR(191) NOT NULL,
+  quotation_date DATE,
+  customer_type VARCHAR(20),
+  salesman VARCHAR(100),
+  transport_name VARCHAR(191),
+  bilty_no VARCHAR(100),
+  transport DECIMAL(12,2), loading DECIMAL(12,2), hamali DECIMAL(12,2),
+  old_bill DECIMAL(12,2), advance DECIMAL(12,2), discount DECIMAL(12,2),
+  total_pcs INT, items_amount DECIMAL(12,2), total_bill DECIMAL(12,2),
+  order_status VARCHAR(50), order_stage VARCHAR(150),
+  picker VARCHAR(100), quality_checker VARCHAR(100), loading_person VARCHAR(100),
+  payment_status VARCHAR(60), needs_recheck INT,
+  invoice_stage VARCHAR(60), invoice_owner VARCHAR(100),
+  confirmed_by VARCHAR(100), confirmed_at VARCHAR(40),
+  remarks TEXT, quality_remarks TEXT,
+  photo_extra TEXT, packer_extra TEXT,   -- JSON
+  saved_at VARCHAR(40),
+  FOREIGN KEY (party_key) REFERENCES parties(party_key)
+);
+CREATE TABLE IF NOT EXISTS quotation_items (
+  quotation_id VARCHAR(30) NOT NULL,
+  line_no INT NOT NULL,
+  item_name VARCHAR(191), company VARCHAR(100), grade VARCHAR(100), repairing VARCHAR(100),
+  rate DECIMAL(12,2), pcs INT,
+  PRIMARY KEY (quotation_id, line_no),
+  FOREIGN KEY (quotation_id) REFERENCES quotations(id)
+);
+CREATE TABLE IF NOT EXISTS payments (
+  quotation_id VARCHAR(30) NOT NULL,
+  line_no INT NOT NULL,
+  paid_on DATE,
+  amount DECIMAL(12,2),
+  PRIMARY KEY (quotation_id, line_no),
+  FOREIGN KEY (quotation_id) REFERENCES quotations(id)
+);
+`;
+function sqlVal(v){ if(v===null||v===undefined||v==='') return 'NULL'; if(typeof v==='number') return isFinite(v)?String(v):'0'; return "'"+String(v).replace(/'/g,"''")+"'"; }
+function sqlRow(table,obj){ return `INSERT INTO ${table} (${Object.keys(obj).join(', ')}) VALUES (${Object.values(obj).map(sqlVal).join(', ')});`; }
+function buildSql(){
+  const out=['/*!40101 SET NAMES utf8mb4 */;',"/*!40101 SET SESSION sql_mode=CONCAT(@@sql_mode,',NO_BACKSLASH_ESCAPES') */;",SQL_SCHEMA,
+    'BEGIN;','DELETE FROM payments;','DELETE FROM quotation_items;','DELETE FROM quotations;','DELETE FROM parties;'];
+  parties().forEach(p=>{ const r=p.last; out.push(sqlRow('parties',{party_key:p.key,name:r.partyName||'-',mobile:r.mobile,marka:r.marka,address:r.address})); });
+  quotationsCache.slice().sort(byAge).forEach(r=>{
+    const t=totalsOf(r), a=r.accounts||{}, n=Number;
+    out.push(sqlRow('quotations',{id:r.id,party_key:partyKey(r),quotation_date:r.date,customer_type:r.custType,salesman:r.salesman,transport_name:r.transportName,bilty_no:r.bilty,
+      transport:n(t.transport||0),loading:n(t.loading||0),hamali:n(t.hamali||0),old_bill:n(t.purana||0),advance:n(t.jama||0),discount:n(t.discount||0),
+      total_pcs:n(t.totalPcs||0),items_amount:n(t.totalAmt||0),total_bill:n(t.totalBill||0),order_status:r.orderStatus,order_stage:r.orderSthiti,
+      picker:r.malNikalne,quality_checker:r.qualityChecker,loading_person:r.loadingPerson,payment_status:r.payStatus,needs_recheck:r.recheck?1:0,
+      invoice_stage:r.invoiceStage,invoice_owner:r.invoiceOwner,confirmed_by:a.by,confirmed_at:a.at,remarks:r.remarks,quality_remarks:r.remarksQ,
+      photo_extra:r.photoExtra?JSON.stringify(r.photoExtra):'',packer_extra:r.packerExtra?JSON.stringify(r.packerExtra):'',saved_at:r.savedAt}));
+    r.items.forEach((it,i)=>out.push(sqlRow('quotation_items',{quotation_id:r.id,line_no:i+1,item_name:it.name,company:it.company,grade:it.grade,repairing:it.repairing,rate:n(it.rate||0),pcs:n(it.pcs||0)})));
+    (r.payments||[]).forEach((p,i)=>out.push(sqlRow('payments',{quotation_id:r.id,line_no:i+1,paid_on:p.date,amount:n(p.amount||0)})));
+  });
+  out.push('COMMIT;');
+  return out.join('\n');
+}
+function download(name,text,type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
+}
+async function restoreBackup(file){
+  let list;
+  try{ list=JSON.parse(await file.text()); }catch(e){ toast('ये सही backup file नहीं है'); return; }
+  const valid=r=>r && /^EST-\d+$/.test(r.id) && Array.isArray(r.items) && /^(\d{4}-\d{2}-\d{2})?$/.test(r.date||'');
+  if(!Array.isArray(list) || !list.every(valid)){ toast('ये सही backup file नहीं है'); return; }
+  let done=0;
+  try{
+    for(const r of list){
+      const old=quotationsCache.find(x=>x.id===r.id);
+      if(old && String(old.savedAt||'')>=String(r.savedAt||'')) continue;
+      const rec={...r, items:r.items.map(it=>({...it, rate:Number(it.rate||0), pcs:Number(it.pcs||0)}))};
+      rec.totals=computeTotalsFor(rec);
+      await persistRecord(rec); done++;
+    }
+  }catch(e){ toast('Restore पूरा नहीं हुआ: '+(e.message||e.code)); return; }
+  updateBadges(); renderData(); toast(done+' कोटेशन restore हुईं ✔');
+}
+function computeTotalsFor(rec){ const keep=items; items=rec.items; const t=computeTotals(rec); items=keep; return t; }
+function renderData(){
+  const view=document.getElementById('viewData');
+  view.innerHTML=`<div class="card"><div class="thead">Data / Backup</div>
+    <p>सेव कोटेशन: <b>${quotationsCache.length}</b></p>
+    <div class="row-actions"><button class="bluebtn" id="bkSave">⬇️ Backup लें</button></div>
+    <p style="margin-top:16px"><label>Backup से वापस लाएं (.json)</label><input type="file" id="bkFile" accept=".json,application/json" style="max-width:320px"></p>
+    <div class="note">हफ़्ते में कम से कम एक बार backup लेकर pen drive या Google Drive में रखें।</div></div>
+  <div class="card"><div class="thead">SQL Database के लिए</div>
+    <div class="row-actions"><button class="btn secondary" id="sqlSave">⬇️ SQL Export (tables + data)</button></div></div>`;
+  document.getElementById('bkSave').onclick=()=>download('quotation-backup-'+today()+'.json',JSON.stringify(quotationsCache,null,1),'application/json');
+  document.getElementById('sqlSave').onclick=()=>download('quotation-data-'+today()+'.sql',buildSql(),'application/sql');
+  document.getElementById('bkFile').onchange=e=>{ if(e.target.files[0]) restoreBackup(e.target.files[0]); };
+}
+
+function statusTag(s){
+  const map={confirmed:'sent','on hold':'pending','NOT CONFIRM':'pending',cancle:'cancel'};
+  return `<span class="tag ${map[s]||'pending'}">${esc(s)||'--'}</span>`;
+}
+
+function renderLog(){
+  const view = document.getElementById('viewLog');
+  const list = quotationsCache.slice().reverse();
+  view.innerHTML = `
+  <div class="card">
+    <div class="row-actions" style="margin-top:0">
+      <input type="search" id="searchQ" placeholder="EST No. से खोजें">
+      <button class="btn secondary" id="exportCsv">⬇️ Excel/CSV Export (OMS)</button>
+    </div>
+    <div id="logRows" style="margin-top:12px"></div>
+  </div>`;
+  document.getElementById('exportCsv').onclick = exportCsv;
+  function draw(filter){
+    const rows = list.filter(r=>{
+      if(!filter) return true;
+      const s=(r.partyName+r.mobile+r.id).toLowerCase();
+      return s.includes(filter.toLowerCase());
+    });
+    document.getElementById('logRows').innerHTML = `
+      <div class="list-row head"><div>ID</div><div>Party</div><div>Mobile</div><div>Total बिल</div><div>Status</div><div></div></div>
+      ${rows.map(r=>`
+        <div class="list-row">
+          <div>${esc(r.id)}<br><small>${r.date}</small></div>
+          <div>${esc(r.partyName)}</div>
+          <div>${esc(r.mobile)}</div>
+          <div>₹${(r.totals?r.totals.totalBill:0).toFixed(2)}</div>
+          <div>${statusTag(r.orderStatus)}</div>
+          <div style="display:flex;gap:6px">
+            <button class="btn" data-q="${esc(r.id)}" style="padding:5px 9px">View Quotation</button>
+            <button class="btn ghost" data-view="${esc(r.id)}" style="padding:5px 9px">✏️ Edit</button>
+            <button class="btn danger" data-del="${esc(r.id)}" style="padding:5px 9px">मिटाएं</button>
+          </div>
+        </div>`).join('') || '<div class="empty">कोई कोटेशन सेव नहीं है</div>'}
+    `;
+    view.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ switchTab('photo'); document.getElementById('photoPick').value=b.dataset.q; drawPhoto(b.dataset.q); });
+    view.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openQuotation(b.dataset.view));
+    view.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmClick(b, async ()=>{
+      await removeRecord(b.dataset.del);
+      renderLog();
+    }));
+  }
+  draw('');
+  document.getElementById('searchQ').addEventListener('input', e=>draw(e.target.value));
+}
+
+function exportCsv(){
+  const cols = ['id','date','partyName','marka','mobile','address','salesman','custType','transportName','bilty','orderStatus','orderSthiti','malNikalne','qualityChecker','loadingPerson','payStatus','invoiceStage','invoiceOwner','remarks'];
+  const head = ['Quotation ID','Date','Party Name','Marka','Mobile','Address','Salesman','Customer Type','Transport','Bilty No','Order Status','Order ki Sthiti','Mal Nikalne Wale','Quality Checker','Loading Person','Payment Status','Invoice Stage','Invoice Owner','Remarks','Total Pcs','Total Amount','Tyre Cost','Repairing Cost','Total Bill'];
+  const rows = quotationsCache.map(r=>{
+    const t = r.totals||{};
+    const base = cols.map(c=> '"'+String(r[c]||'').replace(/"/g,'""')+'"');
+    return base.concat([t.totalPcs||0,(t.totalAmt||0).toFixed(2),t.tyreCost||0,t.repairCost||0,(t.totalBill||0).toFixed(2)]).join(',');
+  });
+  const csv = head.join(',') + '\n' + rows.join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'quotations_export.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function openQuotation(id){
+  const rec = quotationsCache.find(r=>r.id===id);
+  if(!rec) return;
+  items = rec.items.map(it=>({...it}));
+  editingId = rec.id;
+  switchTab('new');
+  renderNew(rec);
+}
+
+function loadPhotoExtra(rec){ return rec.photoExtra || {sendDate:'',senderName:'',senderAddr:'',salesIn:'',packerName:'',gst:'',ltr:0,pcr:0,apollo:0}; }
+async function savePhotoExtra(rec,data){ rec.photoExtra = data; await persistRecord(rec); }
+
+function renderPhoto(){
+  const view = document.getElementById('viewPhoto');
+  const list = quotationsCache;
+  view.innerHTML = `
+  <div class="card no-print">
+    <label>कोटेशन चुनें</label>
+    <select id="photoPick" style="max-width:400px">
+      <option value="">-- सेव की गई कोटेशन चुनें --</option>
+      ${list.map(r=>`<option value="${esc(r.id)}">${esc(r.id)} — ${esc(r.partyName)} (${r.date})</option>`).join('')}
+    </select>
+  </div>
+  <div id="photoBody"></div>`;
+  document.getElementById('photoPick').onchange = e=> drawPhoto(e.target.value);
+  if(list.length) drawPhoto(list[list.length-1].id);
+}
+
+function drawPhoto(id){
+  const rec = quotationsCache.find(r=>r.id===id);
+  const body = document.getElementById('photoBody');
+  if(!rec){ body.innerHTML = '<div class="card empty">पहले "नई कोटेशन" में सेव करें, फिर यहां चुनें।</div>'; return; }
+  const ex = loadPhotoExtra(rec);
+  const t = rec.totals || computeTotals(rec);
+
+  body.innerHTML = `
+  <div class="card no-print">
+    <div class="grid">
+      <div><label>भेजने की तारीख</label><input id="exSendDate" type="date" value="${ex.sendDate}"></div>
+      <div><label>नाम (भेजने वाला)</label><input id="exSenderName" value="${esc(ex.senderName)}"></div>
+      <div><label>ADDRESS (भेजने वाला)</label><input id="exSenderAddr" value="${esc(ex.senderAddr)}"></div>
+      <div><label>सेल्स में</label><input id="exSalesIn" value="${esc(ex.salesIn)}"></div>
+      <div><label>पैकर का नाम</label><input id="exPackerName" value="${esc(ex.packerName)}"></div>
+      <div><label>GST No.</label><input id="exGst" value="${esc(ex.gst)}"></div>
+    </div>
+    <div class="row-actions">
+      <button class="btn" id="saveExtra">💾 सेव करें</button>
+      <button class="btn secondary" id="printPhoto">🖨️ प्रिंट</button>
+    </div>
+  </div>
+
+  <div class="card p1 vert" id="p1sheet">
+    <h2>Naitional Tyre — कोटेशन</h2>
+    <table>${[['कोटेशन ID',rec.id],['तारीख',rec.date],['भेजने की तारीख',ex.sendDate],['कस्टमर का नाम',rec.partyName],['मार्का',rec.marka],['एड्रेस',rec.address],['फ़ोन नंबर',rec.mobile],['ट्रांसपोर्ट',rec.transportName],['नाम (भेजने वाला)',ex.senderName],['ADDRESS (भेजने वाला)',ex.senderAddr],['सेल्स में',ex.salesIn],['पैकर का नाम',ex.packerName],['GST No.',ex.gst]].map(([k,v])=>`<tr><td class="lbl">${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
+    <table style="margin-top:6px"><tr><th>आइटम</th><th>पीस</th><th>रेट</th><th>टोटल</th></tr>
+      ${rec.items.map(it=>`<tr><td>${esc(it.name)}<br><small>${esc([it.company,it.grade,it.repairing].filter(Boolean).join(', '))}</small></td><td>${it.pcs}</td><td>${Number(it.rate||0).toFixed(2)}</td><td>${(it.rate*it.pcs).toFixed(2)}</td></tr>`).join('')}</table>
+    <table style="margin-top:6px">${[['Total pcs',t.totalPcs],['टोटल',t.totalAmt.toFixed(2)],['TYRE COST',t.tyreCost],['REPAIRING COST',t.repairCost],['पुराना बिल',t.purana],['लोडिंग',t.loading],['हम्माली',t.hamali],['सारा टोटल',t.saraTotal.toFixed(2)],['जमा',t.jama],['Discount',t.discount],['टोटल बिल',t.totalBill.toFixed(2)]].map(([k,v])=>`<tr><td class="lbl">${k}</td><td>${v}</td></tr>`).join('')}</table>
+    <div class="foot-note">ट्रांसपोर्ट से माल उठाने से पहले माल की सारी क्वांटिटी चेक कर लेवें आपका माल कम न हों, उसके बाद ही ट्रांसपोर्ट को रिसीविंग दें।
+धन्यवाद।
+न्याय क्षेत्र लसूड़िया मोरी, देवास नाका, इंदौर, मध्यप्रदेश ही रहेगा।
+यह आर्डर केवल 7 दिन तक ही मान्य रहेगा, इसके बाद माल उठाने पर माल होल्डिंग का किराया लगाया जायेगा।
+No replacement, No Refund of any amount.</div>
+  </div>`;
+
+  document.getElementById('saveExtra').onclick = async ()=>{
+    await savePhotoExtra(rec, {
+      sendDate:document.getElementById('exSendDate').value,
+      senderName:document.getElementById('exSenderName').value,
+      senderAddr:document.getElementById('exSenderAddr').value,
+      salesIn:document.getElementById('exSalesIn').value,
+      packerName:document.getElementById('exPackerName').value,
+      gst:document.getElementById('exGst').value
+    });
+    drawPhoto(id);
+  };
+  document.getElementById('printPhoto').onclick = ()=>window.print();
+}
+
+function loadPackerExtra(rec){ return rec.packerExtra || {stageOwner:'',recvDate:'',deadline:'',checked:[]}; }
+async function savePackerExtra(rec,data){ rec.packerExtra = data; await persistRecord(rec); }
+
+function renderPacker(){
+  const view = document.getElementById('viewPacker');
+  const list = quotationsCache;
+  view.innerHTML = `
+  <div class="card no-print">
+    <label>EST नंबर डालें / चुनें</label>
+    <div style="display:flex;gap:8px;max-width:420px">
+      <input id="estInput" list="estList" placeholder="जैसे EST-2481" style="flex:1">
+      <datalist id="estList">${list.map(r=>`<option value="${esc(r.id)}">`).join('')}</datalist>
+      <button class="btn" id="loadEst">Slip लाएं</button>
+    </div>
+  </div>
+  <div id="packerBody"></div>`;
+  document.getElementById('loadEst').onclick = ()=> drawPacker(document.getElementById('estInput').value.trim());
+  document.getElementById('estInput').addEventListener('keydown', e=>{ if(e.key==='Enter') drawPacker(e.target.value.trim()); });
+  if(list.length){ document.getElementById('estInput').value = list[list.length-1].id; drawPacker(list[list.length-1].id); }
+}
+
+function drawPacker(id){
+  const rec = quotationsCache.find(r=>r.id===id);
+  const body = document.getElementById('packerBody');
+  if(!rec){ body.innerHTML = id ? `<div class="card empty">"${esc(id)}" नाम की कोई कोटेशन नहीं मिली।</div>` : ''; return; }
+  const ex = loadPackerExtra(rec);
+  const blanks = 10;
+
+  body.innerHTML = `
+  <div class="card no-print">
+    <div class="grid">
+      <div><label>Stage Owner Name</label><input id="pkStageOwner" value="${esc(ex.stageOwner)}"></div>
+      <div><label>Order Receiving Date</label><input id="pkRecvDate" type="date" value="${ex.recvDate}"></div>
+      <div><label>Order Deadline</label><input id="pkDeadline" type="date" value="${ex.deadline}"></div>
+    </div>
+    <div class="row-actions">
+      <button class="btn secondary" id="printPk">🖨️ प्रिंट</button>
+    </div>
+  </div>
+
+  <div class="card p1 vert" id="pkSheet" style="padding:0;overflow:hidden">
+    <div class="pkr-title">Party marka-</div>
+    <table>
+      ${[['Quotation id',rec.id],['stage owner name',ex.stageOwner],['order reciving date',ex.recvDate],['order deadline',ex.deadline],['Party marka',rec.marka],['transport',rec.transportName],['sales person',rec.salesman]].map(([k,v])=>`<tr><td class="lbl">${k}</td><td>${esc(v)}</td></tr>`).join('')}
+    </table>
+    <table>
+      <tr class="pkr-hdr"><th>checklist</th><th>पीस</th><th>आइटम</th></tr>
+      ${rec.items.map((it,i)=>`<tr><td><input type="checkbox" class="chk" data-chk="${i}" ${ex.checked[i]?'checked':''}></td><td>${it.pcs}</td><td>${esc(it.name)}<br><small>${esc([it.company,it.grade,it.repairing].filter(Boolean).join(', '))}</small></td></tr>`).join('')}
+      ${'<tr><td><input type="checkbox" disabled></td><td>&nbsp;</td><td></td></tr>'.repeat(blanks)}
+    </table>
+  </div>`;
+
+  document.querySelectorAll('[data-chk]').forEach(cb=>{
+    cb.onchange = async ()=>{ ex.checked[+cb.dataset.chk] = cb.checked; await savePackerExtra(rec, ex); };
+  });
+  [['pkStageOwner','stageOwner'],['pkRecvDate','recvDate'],['pkDeadline','deadline']].forEach(([id,k])=>{
+    document.getElementById(id).onchange=async e=>{ ex[k]=e.target.value; await savePackerExtra(rec,ex); drawPacker(rec.id); };
+  });
+  document.getElementById('printPk').onclick = ()=>window.print();
+}
+
+function switchTab(tab){
+  currentTab = tab;
+  document.getElementById('tabNew').classList.toggle('active', tab==='new');
+  for(const [k,btn,v,draw] of [['data','tabData','viewData',renderData],['acc','tabAcc','viewAcc',renderAcc],['disp','tabDisp','viewDisp',renderDisp]]){
+    document.getElementById(btn).classList.toggle('active', tab===k);
+    document.getElementById(v).style.display = tab===k?'block':'none';
+    if(tab===k) draw();
+  }
+  updateBadges();
+  document.getElementById('tabItems').classList.toggle('active', tab==='items');
+  document.getElementById('viewItems').style.display = tab==='items'?'block':'none';
+  if(tab==='items') renderItems();
+  document.getElementById('tabDash').classList.toggle('active', tab==='dash');
+  document.getElementById('viewDash').style.display = tab==='dash'?'block':'none';
+  if(tab==='dash') renderDash();
+  document.getElementById('tabLog').classList.toggle('active', tab==='log');
+  document.getElementById('tabPhoto').classList.toggle('active', tab==='photo');
+  document.getElementById('tabPacker').classList.toggle('active', tab==='packer');
+  document.getElementById('viewNew').style.display = tab==='new'?'block':'none';
+  document.getElementById('viewLog').style.display = tab==='log'?'block':'none';
+  document.getElementById('viewPhoto').style.display = tab==='photo'?'block':'none';
+  document.getElementById('viewPacker').style.display = tab==='packer'?'block':'none';
+  if(tab==='log') renderLog();
+  if(tab==='photo') renderPhoto();
+  if(tab==='packer') renderPacker();
+}
+document.getElementById('tabNew').onclick=()=>switchTab('new');
+document.getElementById('tabAcc').onclick=()=>switchTab('acc');
+document.getElementById('tabDisp').onclick=()=>switchTab('disp');
+document.getElementById('bell').onclick=showReminder;
+document.getElementById('tabData').onclick=()=>switchTab('data');
+document.getElementById('tabItems').onclick=()=>switchTab('items');
+document.getElementById('topNew').onclick=()=>newForParty('');
+document.getElementById('globalQ').oninput=e=>{
+  const v=e.target.value;
+  if(currentTab!=='log') switchTab('log');
+  const s=document.getElementById('searchQ'); s.value=v; s.dispatchEvent(new Event('input'));
+};
+document.getElementById('tabDash').onclick=()=>switchTab('dash');
+document.getElementById('tabLog').onclick=()=>switchTab('log');
+document.getElementById('tabPhoto').onclick=()=>switchTab('photo');
+document.getElementById('tabPacker').onclick=()=>switchTab('packer');
+
+(async function init(){
+  await initStore();
+  items = [blankItem()];
+  renderNew();
+  switchTab('dash');
+  dailyCheck();
+  setInterval(dailyCheck, 15*60*1000);
+})();
+</script>
+<script>
+if(window.parent!==window){
+  const st=document.createElement('style');st.textContent='aside{display:none!important}.app{display:block!important}main{margin:0!important}';document.head.appendChild(st);
+  const nav=document.querySelector('aside nav');
+  const tell=()=>{const a=nav.querySelector('button.active');parent.postMessage({qactive:a&&a.id},'*')};
+  addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.qtab)document.getElementById(e.data.qtab).click()});
+  new MutationObserver(tell).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
+  addEventListener('load',()=>parent.postMessage({qready:1},'*'));
+}
+</script>
+<script src="quote-view.js"></script>
+</body>
+</html>
